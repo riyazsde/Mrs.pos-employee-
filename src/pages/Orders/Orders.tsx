@@ -11,9 +11,11 @@ import {
   useGetAllItemVariantsQuery,
   useGetAllFloorsQuery,
   useCreateOrderMutation,
+  useCreateSplitPaymentMutation,
   useSendToKitchenMutation,
   useUpdateOrderStatusMutation,
   useCreatePaymentMutation,
+  useLazyGetOrderByIdQuery,
   useCreatePosOrderPaymentLinkMutation,
   useCancelPosOrderPaymentMutation,
   useCancelOrderMutation,
@@ -44,6 +46,12 @@ import {
   getStripeActionFailure,
   getStripeCheckoutUrl,
 } from "@/utils/stripePayment";
+import {
+  clearPendingSplitPayment,
+  getOrCreatePendingSplitPaymentKey,
+  isSplitPaymentConfirmed,
+  normalizeSplitPaymentOrderId,
+} from "@/utils/splitPayment";
 
 // ✅ 1st Modal: Payment Received Success (Green Buttons)
 const PaymentReceivedModal = ({
@@ -338,6 +346,7 @@ const Orders: React.FC = () => {
   const { data: floorsData } = useGetAllFloorsQuery();
 
   const [createOrder] = useCreateOrderMutation();
+  const [createSplitPayment] = useCreateSplitPaymentMutation();
   const [sendToKitchen] = useSendToKitchenMutation();
   const [updateOrderStatus] = useUpdateOrderStatusMutation();
   const [createPayment] = useCreatePaymentMutation();
@@ -347,6 +356,7 @@ const Orders: React.FC = () => {
   
   // ✅ FIXED: Used the Lazy trigger correctly
   const [triggerGetPdf] = useLazyGetOrderPdfUrlQuery();
+  const [triggerGetOrderById] = useLazyGetOrderByIdQuery();
 
   const floorsWithIds = useMemo(() => {
     return (floorsData?.data || []).map((f: any) => ({ id: f.Floor_id, name: f.Floor_Name }));
@@ -820,6 +830,70 @@ const Orders: React.FC = () => {
       } finally {
         setIsProcessingPayment(false);
       }
+    }
+
+    if (result.method === "SplitCash") {
+      const paymentTotal = currentOrder?.serverTotal ?? total;
+      try {
+        const numericOrderId = normalizeSplitPaymentOrderId(orderId);
+        const idempotencyKey = await getOrCreatePendingSplitPaymentKey(
+          numericOrderId,
+          paymentTotal,
+          result.paymentOptionId,
+          result.payments,
+        );
+        const paymentResponse = await createSplitPayment({
+          Order_id: numericOrderId,
+          paymentStatus: "Success",
+          payment_method: "Cash",
+          idempotency_key: idempotencyKey,
+          ...(result.paymentOptionId !== undefined
+            ? { Payment_Options_id: result.paymentOptionId }
+            : {}),
+          payments: result.payments,
+        }).unwrap();
+        const paymentFailure = getStripeActionFailure(paymentResponse);
+        if (paymentFailure) throw new Error(paymentFailure);
+
+        const orderResponse = await triggerGetOrderById(orderId, false).unwrap();
+        if (!isSplitPaymentConfirmed(orderResponse, idempotencyKey, result.payments)) {
+          throw new Error("The saved split allocation could not be confirmed. Refresh the order before retrying.");
+        }
+
+        useOrderFlowStore.getState().setServerTotals({
+          subTotal: currentOrder?.serverSubTotal || subTotal,
+          tax: currentOrder?.serverTax || tax,
+          total: paymentTotal,
+          orderStatus: "Completed",
+          paymentStatus: "Success",
+        });
+        setShowPaymentModal(false);
+        setShowPaymentReceivedModal(true);
+
+        try {
+          clearPendingSplitPayment(orderId, idempotencyKey);
+        } catch (error: unknown) {
+          showToast(
+            error instanceof Error ? error.message : "Could not clear the saved split-payment retry data.",
+            "error",
+          );
+        }
+
+        try {
+          await updateOrderStatus({ id: orderId, Order_Status: "Completed" }).unwrap();
+        } catch (err: any) {
+          showToast(
+            err?.data?.message || err?.message || "Payment was recorded, but the order status could not be updated.",
+            "error",
+          );
+        }
+      } catch (err: any) {
+        showToast(
+          err?.data?.message || err?.message || "Could not record or verify the split cash payment.",
+          "error",
+        );
+      }
+      return;
     }
 
     setShowPaymentModal(false);
@@ -1372,6 +1446,7 @@ const Orders: React.FC = () => {
         open={showPaymentModal}
         onClose={() => setShowPaymentModal(false)}
         total={total}
+        orderId={currentOrder?.orderId ?? ""}
         onConfirm={handlePaymentConfirm}
       />
 

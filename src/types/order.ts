@@ -117,8 +117,25 @@ export interface ServerPosOrder {
   payment_method?: string | null;
   payment_date?: string | null;
   transaction_id?: string | null;
+  split_payment_key?: string | null;
+  split_payments?: SplitPaymentAllocation[];
   Customer?: { Customer_id: number; Name: string; phone: string } | null;
   Kitchen?: { kitchen_id: number; kitchen_name: string } | null;
+}
+
+export interface SplitPaymentAllocation {
+  payer: string;
+  amount: number;
+  payment_method: 'Cash';
+}
+
+export interface CreateSplitPaymentBody {
+  Order_id: number;
+  paymentStatus: 'Success';
+  payment_method: 'Cash';
+  idempotency_key: string;
+  Payment_Options_id?: number;
+  payments: SplitPaymentAllocation[];
 }
 
 // ==========================================

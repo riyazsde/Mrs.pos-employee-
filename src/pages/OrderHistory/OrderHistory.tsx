@@ -19,6 +19,7 @@ import {
 import {
   useCancelPosOrderPaymentMutation,
   useCreatePaymentMutation,
+  useCreateSplitPaymentMutation,
   useCreatePosOrderPaymentLinkMutation,
   useLazyGetOrderByIdQuery,
   useUpdateOrderStatusMutation,
@@ -30,6 +31,12 @@ import {
   getStripeActionFailure,
   getStripeCheckoutUrl,
 } from '@/utils/stripePayment';
+import {
+  clearPendingSplitPayment,
+  getOrCreatePendingSplitPaymentKey,
+  isSplitPaymentConfirmed,
+  normalizeSplitPaymentOrderId,
+} from '@/utils/splitPayment';
 import toast from 'react-hot-toast';
 
 // Import the separated components
@@ -91,6 +98,7 @@ const OrderHistory = () => {
   const [createPosOrderPaymentLink] = useCreatePosOrderPaymentLinkMutation();
   const [cancelPosOrderPayment] = useCancelPosOrderPaymentMutation();
   const [createPayment] = useCreatePaymentMutation();
+  const [createSplitPayment] = useCreateSplitPaymentMutation();
   const [updateOrderStatus] = useUpdateOrderStatusMutation();
 
   // Filter and tab logic
@@ -531,7 +539,8 @@ const OrderHistory = () => {
       <PaymentModal
         open={showPaymentModal && !!selectedOrder && !isOrderPaid(selectedOrder)}
         onClose={() => setShowPaymentModal(false)}
-        total={selectedOrder?.pricingSummary?.totalAmount || 0}
+        total={selectedOrder?.Total ?? selectedOrder?.pricingSummary?.totalAmount ?? 0}
+        orderId={selectedOrder?.POS_Order_id ?? selectedOrder?.orderId ?? ''}
         onConfirm={async (method: PaymentSelection) => {
           if (!selectedOrder || isOrderPaid(selectedOrder)) {
             setShowPaymentModal(false);
@@ -601,6 +610,109 @@ const OrderHistory = () => {
             }
 
             const orderId = selectedOrder.POS_Order_id ?? selectedOrder.orderId;
+            if (method.method === 'SplitCash') {
+              const paymentTotal = selectedOrder.Total ??
+                selectedOrder.pricingSummary?.totalAmount ??
+                0;
+              try {
+                const numericOrderId = normalizeSplitPaymentOrderId(orderId);
+                const idempotencyKey = await getOrCreatePendingSplitPaymentKey(
+                  numericOrderId,
+                  paymentTotal,
+                  method.paymentOptionId,
+                  method.payments,
+                );
+                const paymentResponse = await createSplitPayment({
+                  Order_id: numericOrderId,
+                  paymentStatus: 'Success',
+                  payment_method: 'Cash',
+                  idempotency_key: idempotencyKey,
+                  ...(method.paymentOptionId !== undefined
+                    ? { Payment_Options_id: method.paymentOptionId }
+                    : {}),
+                  payments: method.payments,
+                }).unwrap();
+                const paymentFailure = getStripeActionFailure(paymentResponse);
+                if (paymentFailure) throw new Error(paymentFailure);
+
+                const orderResponse = await fetchOrderDetails(orderId, false).unwrap();
+                if (
+                  !orderResponse.data ||
+                  !isSplitPaymentConfirmed(orderResponse, idempotencyKey, method.payments)
+                ) {
+                  throw new Error('The saved split allocation could not be confirmed. Refresh the order before retrying.');
+                }
+
+                const confirmedOrder = orderResponse.data;
+                setSelectedOrder((current: typeof selectedOrder) => ({
+                  ...current,
+                  ...confirmedOrder,
+                  payment_status: 'Success',
+                  paymentStatus: 'Success',
+                  payment_method: 'Cash',
+                  split_payment_key: idempotencyKey,
+                  split_payments: method.payments,
+                  paymentDetails: {
+                    ...current?.paymentDetails,
+                    method: 'Cash',
+                    status: 'Paid',
+                  },
+                }));
+                setShowPaymentModal(false);
+
+                try {
+                  clearPendingSplitPayment(orderId, idempotencyKey);
+                } catch (error: unknown) {
+                  toast.error(
+                    error instanceof Error
+                      ? error.message
+                      : 'Could not clear the saved split-payment retry data.',
+                  );
+                }
+
+                try {
+                  const statusResponse = await updateOrderStatus({
+                    id: orderId,
+                    Order_Status: 'Completed',
+                  }).unwrap();
+                  const failure = getStripeActionFailure(statusResponse);
+                  if (failure) throw new Error(failure);
+                } catch (error: unknown) {
+                  const body = error && typeof error === 'object'
+                    ? error as Record<string, unknown>
+                    : {};
+                  const data = body.data && typeof body.data === 'object'
+                    ? body.data as Record<string, unknown>
+                    : {};
+                  toast.error(
+                    typeof data.message === 'string'
+                      ? data.message
+                      : typeof body.message === 'string'
+                        ? body.message
+                        : 'Payment was recorded, but the order status could not be updated.',
+                  );
+                }
+                setShowSuccessModal(true);
+              } catch (error: unknown) {
+                const body = error && typeof error === 'object'
+                  ? error as Record<string, unknown>
+                  : {};
+                const data = body.data && typeof body.data === 'object'
+                  ? body.data as Record<string, unknown>
+                  : {};
+                toast.error(
+                  typeof data.message === 'string'
+                    ? data.message
+                    : typeof body.message === 'string'
+                      ? body.message
+                      : error instanceof Error
+                        ? error.message
+                        : 'Could not record or verify the split cash payment.',
+                );
+              }
+              return;
+            }
+
             let paymentResponse: unknown;
             try {
               paymentResponse = await createPayment({

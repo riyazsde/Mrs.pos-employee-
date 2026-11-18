@@ -1,28 +1,41 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState, useEffect } from "react";
 import { useGetMyPaymentOptionsQuery } from "@/redux/api/quickOrderSlice";
+import type { PaymentOptionItem, SplitPaymentAllocation } from "@/types/order";
 
 export type PaymentSelection =
   | { method: "Stripe"; option: "Stripe"; paymentOptionId?: never }
-  | { method: "Cash"; option: string; paymentOptionId: number };
+  | { method: "Cash"; option: string; paymentOptionId: number }
+  | {
+      method: "SplitCash";
+      paymentOptionId?: number;
+      payments: SplitPaymentAllocation[];
+    };
 
 interface PaymentModalProps {
   open: boolean;
   onClose: () => void;
   onConfirm: (result: PaymentSelection) => void | Promise<void>;
   total: number;
+  orderId: string | number;
 }
 
-const PaymentModal: React.FC<PaymentModalProps> = ({ open, onClose, onConfirm, total }) => {
+type SplitPaymentDraft = { payer: string; amount: number | "" };
+
+const PaymentModal: React.FC<PaymentModalProps> = ({ open, onClose, onConfirm, total, orderId }) => {
   const { data, isLoading, isError } = useGetMyPaymentOptionsQuery(undefined, { skip: !open });
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [selectedLabel, setSelectedLabel] = useState<string>("");
-  const [selectedMethod, setSelectedMethod] = useState<"Stripe" | "Cash">("Stripe");
+  const [selectedMethod, setSelectedMethod] = useState<"Stripe" | "Cash" | "SplitCash">("Stripe");
+  const [splitOptionId, setSplitOptionId] = useState<number | undefined>();
+  const [payments, setPayments] = useState<SplitPaymentDraft[]>([
+    { payer: "", amount: "" },
+    { payer: "", amount: "" },
+  ]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // ✅ STEP 1: Only keep methods where the category is "Cash"
   const cashMethods = data?.methods?.filter(
-    (m: any) => m.payment_category === "Cash" || m.option.toLowerCase().includes("cash")
+    (method: PaymentOptionItem) =>
+      method.payment_category === "Cash" || method.option.toLowerCase().includes("cash")
   ) || [];
 
   useEffect(() => {
@@ -34,9 +47,38 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ open, onClose, onConfirm, t
     }
   }, [open]);
 
+  useEffect(() => {
+    setSplitOptionId(undefined);
+    setPayments([
+      { payer: "", amount: "" },
+      { payer: "", amount: "" },
+    ]);
+  }, [orderId]);
+
   if (!open) return null;
 
-  const canSubmit = selectedMethod === "Stripe" || selectedId !== null;
+  const splitTotal = payments.reduce(
+    (sum, payment) => sum + (typeof payment.amount === "number" ? payment.amount : 0),
+    0,
+  );
+  const validSplit =
+    Number.isSafeInteger(total) &&
+    total > 0 &&
+    payments.length >= 2 &&
+    payments.length <= 100 &&
+    Number.isSafeInteger(splitTotal) &&
+    payments.every(
+      (payment) =>
+        payment.payer.trim().length > 0 &&
+        typeof payment.amount === "number" &&
+        Number.isSafeInteger(payment.amount) &&
+        payment.amount > 0,
+    ) &&
+    splitTotal === total;
+  const canSubmit =
+    selectedMethod === "Stripe" ||
+    (selectedMethod === "Cash" && selectedId !== null) ||
+    (selectedMethod === "SplitCash" && cashMethods.length > 0 && validSplit);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -74,7 +116,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ open, onClose, onConfirm, t
           ) : cashMethods.length === 0 ? (
             <div className="text-center py-4 text-gray-500">No Cash payment methods configured.</div>
           ) : (
-            cashMethods.map((opt: any, idx: number) => (
+            cashMethods.map((opt: PaymentOptionItem, idx: number) => (
               <label 
                 key={`${opt.Payment_Options_id}-${idx}`} 
                 className={`flex items-center justify-between py-3 px-4 rounded-xl cursor-pointer border transition-all ${
@@ -100,6 +142,113 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ open, onClose, onConfirm, t
               </label>
             ))
           )}
+
+          <button
+            type="button"
+            disabled={cashMethods.length === 0 || isLoading || isError}
+            onClick={() => setSelectedMethod("SplitCash")}
+            className={`mt-2 rounded-xl border px-4 py-3 text-left transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
+              selectedMethod === "SplitCash"
+                ? "border-[#8E24AA] bg-purple-50"
+                : "border-gray-200 hover:bg-gray-50"
+            }`}
+          >
+            <span className="block font-semibold text-gray-800">Split cash</span>
+            <span className="text-xs text-gray-500">Share the full total between 2-100 payers</span>
+          </button>
+
+          {selectedMethod === "SplitCash" && (
+            <div className="flex flex-col gap-3 pt-2">
+              {cashMethods.length > 1 && (
+                <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
+                  Cash payment option
+                  <select
+                    value={splitOptionId ?? ""}
+                    onChange={(event) =>
+                      setSplitOptionId(event.target.value ? Number(event.target.value) : undefined)
+                    }
+                    className="rounded-lg border border-gray-300 bg-white px-3 py-2"
+                  >
+                    <option value="">Use the configured default</option>
+                    {cashMethods.map((method) => (
+                      <option key={method.Payment_Options_id} value={method.Payment_Options_id}>
+                        {method.option}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {payments.map((payment, index) => (
+                <div key={index} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
+                  <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-gray-600">
+                    Payer {index + 1}
+                    <input
+                      type="text"
+                      value={payment.payer}
+                      onChange={(event) =>
+                        setPayments((current) =>
+                          current.map((entry, entryIndex) =>
+                            entryIndex === index ? { ...entry, payer: event.target.value } : entry,
+                          ),
+                        )
+                      }
+                      placeholder="Name"
+                      className="min-w-0 rounded-lg border border-gray-300 px-2 py-2 text-sm text-gray-800"
+                    />
+                  </label>
+                  <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-gray-600">
+                    Amount (XOF)
+                    <input
+                      type="number"
+                      min={1}
+                      step={1}
+                      value={payment.amount}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        setPayments((current) =>
+                          current.map((entry, entryIndex) =>
+                            entryIndex === index
+                              ? { ...entry, amount: value === "" ? "" : Number(value) }
+                              : entry,
+                          ),
+                        );
+                      }}
+                      placeholder="0"
+                      className="min-w-0 rounded-lg border border-gray-300 px-2 py-2 text-sm text-gray-800"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    aria-label={`Remove payer ${index + 1}`}
+                    disabled={payments.length <= 2}
+                    onClick={() => setPayments((current) => current.filter((_, i) => i !== index))}
+                    className="mb-1 rounded px-2 py-2 text-lg text-gray-500 hover:bg-gray-100 disabled:opacity-30"
+                  >
+                    &times;
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                disabled={payments.length >= 100}
+                onClick={() => setPayments((current) => [...current, { payer: "", amount: "" }])}
+                className="self-start text-sm font-semibold text-[#8E24AA] disabled:opacity-40"
+              >
+                + Add payer
+              </button>
+              <div className="flex justify-between border-t pt-2 text-sm">
+                <span>Allocated</span>
+                <span className={splitTotal === total ? "font-semibold text-green-700" : "font-semibold text-red-600"}>
+                  {splitTotal.toLocaleString()} / {total.toLocaleString()} XOF
+                </span>
+              </div>
+              {!validSplit && (
+                <p className="text-xs text-red-600" role="status">
+                  Add 2-100 named payers with positive whole XOF amounts that equal the order total.
+                </p>
+              )}
+            </div>
+          )}
         </div>
         
         <div className="flex flex-col gap-3 px-6 pb-6 pt-2 border-t">
@@ -112,11 +261,22 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ open, onClose, onConfirm, t
               try {
                 if (selectedMethod === "Stripe") {
                   await onConfirm({ method: "Stripe", option: "Stripe" });
-                } else if (selectedId !== null) {
+                } else if (selectedMethod === "Cash" && selectedId !== null) {
                   await onConfirm({
                     method: "Cash",
                     option: selectedLabel,
                     paymentOptionId: selectedId,
+                  });
+                } else if (selectedMethod === "SplitCash") {
+                  if (!validSplit) return;
+                  await onConfirm({
+                    method: "SplitCash",
+                    paymentOptionId: splitOptionId,
+                    payments: payments.map((payment) => ({
+                      payer: payment.payer.trim(),
+                      amount: Number(payment.amount),
+                      payment_method: "Cash",
+                    })),
                   });
                 }
               } finally {
@@ -124,7 +284,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ open, onClose, onConfirm, t
               }
             }}
           >
-            {isSubmitting ? "Starting payment..." : `Pay ${total.toLocaleString()} XOF`}
+            {isSubmitting ? "Processing payment..." : `Pay ${total.toLocaleString()} XOF`}
           </button>
         </div>
       </div>

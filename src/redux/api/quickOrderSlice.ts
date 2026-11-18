@@ -11,6 +11,7 @@ import type {
   FloorWithTablesResponse,
   PaymentOptionsResponse,
   BarTabClosePaymentBody,
+  CreateSplitPaymentBody,
 } from '@/types/order';
 
 export interface PosOrderPaymentLinkResponse {
@@ -196,6 +197,19 @@ export const quickOrderApi = createApi({
       invalidatesTags: ['OrderList', 'TableStatus'],
     }),
 
+    createSplitPayment: builder.mutation<ApiResponse<unknown>, CreateSplitPaymentBody>({
+      query: (body) => ({
+        url: '/api/v1/employee/payment_by_restaurant/split-payment',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: (_result, _error, { Order_id }) => [
+        { type: 'Order', id: Order_id },
+        'OrderList',
+        'TableStatus',
+      ],
+    }),
+
     createPosOrderPaymentLink: builder.mutation<
       PosOrderPaymentLinkResponse,
       { orderId: string | number; idempotency_key?: string }
@@ -378,6 +392,7 @@ export const {
   useUpdateOrderItemStatusMutation,
   useUpdateOrderStatusMutation,
   useCreatePaymentMutation,
+  useCreateSplitPaymentMutation,
   useCreatePosOrderPaymentLinkMutation,
   useConfirmPosOrderPaymentMutation,
   useCancelPosOrderPaymentMutation,
