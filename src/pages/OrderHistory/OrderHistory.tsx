@@ -1,13 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useGetAllOrderHistoryQuery, useGetOrderHistoryByDateRangeQuery, useGetOrderHistoryByStatusQuery } from '@/redux/api/orderHistoryApi';
 import PaymentModal, { type PaymentSelection } from '@/components/common/PaymentModal';
 import { SuccessModal } from '@/components/common/SuccessModal';
 import Invoice from './Invoice';
-import type { OrderItem, ServerPosOrder } from '@/types/order';
+import type { ServerPosOrder } from '@/types/order';
 import { useWalkthroughStore } from '@/store/walkthroughStore';
 import { useNavigate } from 'react-router-dom';
 import { teamChatTrainingSteps } from '@/walkthrough/steps';
-import * as orderApi from '@/api/orderApi';
 import Loader from '@/components/Loader';
 import {
   getOrderCreatedAt,
@@ -76,6 +76,7 @@ const getDateRange = (filter: string) => {
 // ============================================================
 
 const OrderHistory = () => {
+  const { t } = useTranslation();
   type OrderHistoryRecord = ServerPosOrder & {
     order_status?: string;
     paymentStatus?: string;
@@ -283,7 +284,7 @@ const OrderHistory = () => {
         setOrderDetailError(
           error?.data?.message ||
             error?.message ||
-            'Could not load persisted order details. Showing the history-list data.',
+          t('Could not load persisted order details. Showing the history-list data.'),
         );
       }
     } finally {
@@ -299,7 +300,7 @@ const OrderHistory = () => {
       <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
         {/* Title */}
         <h1 className="text-[28px] font-extrabold text-black tracking-tight">
-          Order History
+          {t('Order History')}
         </h1>
 
         <div className="flex flex-wrap gap-3 items-center">
@@ -311,7 +312,7 @@ const OrderHistory = () => {
               onClick={() => setShowDateDropdown(!showDateDropdown)}
             >
               <span className="text-[13px] font-medium text-black">
-                {dateFilter || 'Today'}
+                {t(dateFilter || 'Today')}
               </span>
               <svg
                 className="w-3.5 h-3.5 text-black"
@@ -339,7 +340,7 @@ const OrderHistory = () => {
                       setShowDateDropdown(false);
                     }}
                   >
-                    {option}
+                    {t(option)}
                   </button>
                 ))}
               </div>
@@ -373,7 +374,7 @@ const OrderHistory = () => {
                     else setStatusFilter(option);
                   }}
                 >
-                  {option}
+                  {t(option)}
                 </button>
               );
             })}
@@ -388,7 +389,7 @@ const OrderHistory = () => {
     className={`relative flex items-center w-[110px] h-[30px] rounded-full transition-colors duration-300 focus:outline-none ${
       activeTab === 'orders' ? 'bg-[#6A1B9A]' : 'bg-[#FF9800]'
     }`}
-    aria-label="Toggle Orders / Dining"
+    aria-label={t('Toggle Orders / Dining')}
   >
     {/* Label — opposite side of the knob */}
     <span
@@ -396,7 +397,7 @@ const OrderHistory = () => {
         activeTab === 'orders' ? 'right-2.5' : 'left-2.5'
       }`}
     >
-      {activeTab === 'orders' ? 'ORDERS' : 'DINING'}
+      {t(activeTab === 'orders' ? 'ORDERS' : 'DINING')}
     </span>
 
     {/* Knob */}
@@ -425,12 +426,15 @@ const OrderHistory = () => {
             <div className="flex items-center justify-center py-20">
               <div className="text-center">
                 <div className="text-lg font-bold text-gray-400 mb-1">
-                  No orders found
+                  {t('No orders found')}
                 </div>
                 <div className="text-sm text-gray-500">
                   {statusFilter
-                    ? `No ${statusFilter.toLowerCase()} orders for ${timePeriod}`
-                    : 'Try adjusting your filters'}
+                    ? t('No {{status}} orders for {{period}}', {
+                      status: t(statusFilter),
+                      period: t(timePeriod),
+                    })
+                    : t('Try adjusting your filters')}
                 </div>
               </div>
             </div>
@@ -475,51 +479,6 @@ const OrderHistory = () => {
               !isOrderPaid(selectedOrder) &&
               !orderDetailLoading &&
               !orderDetailError,
-          }}
-          onUpdateItemQuantity={async (itemId, newQty) => {
-            if (selectedOrder?.orderId) {
-              const updatedItems = selectedOrder.items.map((item: OrderItem) =>
-                item.itemId === itemId ? { ...item, quantity: newQty } : item
-              );
-
-              const subtotal = updatedItems.reduce(
-                (sum: number, item: OrderItem) => {
-                  const addOnsTotal =
-                    (item.addOns?.reduce(
-                      (a: number, addon) => a + (addon.price || 0),
-                      0
-                    ) || 0) * (item.quantity || 1);
-                  return sum + item.price * (item.quantity || 1) + addOnsTotal;
-                },
-                0
-              );
-              const tax = Math.round(subtotal * 0.06);
-              const total = subtotal + tax;
-
-              await orderApi.updateOrder(selectedOrder.orderId, {
-                items: updatedItems,
-                pricingSummary: {
-                  subtotal,
-                  tax,
-                  total,
-                  taxPercentage: 6,
-                  discount: 0,
-                  serviceCharge: 0,
-                  totalAmount: total,
-                },
-              });
-
-              setSelectedOrder({
-                ...selectedOrder,
-                items: updatedItems,
-                pricingSummary: {
-                  ...selectedOrder.pricingSummary,
-                  subtotal,
-                  tax,
-                  totalAmount: total,
-                },
-              });
-            }
           }}
           onChoosePaymentOption={() => {
             if (isOrderPaid(selectedOrder)) {

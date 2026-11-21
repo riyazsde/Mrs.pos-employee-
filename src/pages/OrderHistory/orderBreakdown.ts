@@ -224,7 +224,6 @@ export const getOrderHistoryBreakdown = (order: OrderRecord): OrderHistoryBreakd
   const subtotal =
     readAmount(order.SubTotal, order.subtotal) ?? lineTotal;
   const tax = readAmount(order.Tax, order.tax) ?? 0;
-  const total = readAmount(order.Total, order.total) ?? subtotal + tax;
   const discount =
     readAmount(order.Discount, order.Discount_Amount, order.discount_amount, order.discount) ?? 0;
   const serviceCharge =
@@ -235,6 +234,8 @@ export const getOrderHistoryBreakdown = (order: OrderRecord): OrderHistoryBreakd
       order.serviceCharge,
     ) ?? 0;
   const fees = readAmount(order.Fees, order.fees) ?? 0;
+  const calculatedTotal = subtotal + tax + serviceCharge + fees - discount;
+  const total = readAmount(order.Total, order.total) ?? calculatedTotal;
 
   return {
     items,
@@ -245,14 +246,12 @@ export const getOrderHistoryBreakdown = (order: OrderRecord): OrderHistoryBreakd
     serviceCharge,
     fees,
     subtotalAdjustment: roundMoney(subtotal - lineTotal),
-    totalAdjustment: roundMoney(
-      total - (subtotal + tax + serviceCharge + fees - discount),
-    ),
+    totalAdjustment: roundMoney(total - calculatedTotal),
   };
 };
 
-export const formatOrderMoney = (amount: number): string =>
-  `${amount.toLocaleString(undefined, {
+export const formatOrderMoney = (amount: number, locale?: string): string =>
+  `${amount.toLocaleString(locale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })} XOF`;
@@ -263,14 +262,17 @@ export const getOrderFulfillmentType = (order: {
   order_type?: unknown;
   fulfillment_type?: unknown;
 }): string => {
-  const value =
-    order.Dining_Option ??
-    order.fulfillment_type ??
-    order.order_type ??
-    order.orderType;
-  if (typeof value !== 'string' || !value.trim()) return 'Fulfillment not specified';
+  const value = [
+    order.Dining_Option,
+    order.fulfillment_type,
+    order.order_type,
+    order.orderType,
+  ].find((candidate): candidate is string =>
+    typeof candidate === 'string' && candidate.trim().length > 0,
+  );
+  if (!value) return 'Fulfillment not specified';
 
-  const normalized = value.trim().toLowerCase().replace(/[_-]+/g, ' ');
+  const normalized = value.trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
   if (normalized === 'dine in') return 'Dine in';
   if (normalized === 'takeaway' || normalized === 'take away') return 'Takeaway';
   if (normalized === 'delivery') return 'Delivery';

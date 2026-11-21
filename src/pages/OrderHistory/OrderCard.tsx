@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { MdRestaurantMenu } from 'react-icons/md';
 import { FiClock, FiCheck } from 'react-icons/fi';
+import { useTranslation } from 'react-i18next';
 import { 
   useCancelOrderMutation,
   // ✅ 1. Import the Lazy PDF Hook
@@ -24,6 +25,7 @@ const getMinutesAgo = (createdAt: Date | null) => {
 };
 
 const StatusBadge = ({ order }: { order: any }) => {
+  const { t } = useTranslation();
   const minutes = getMinutesAgo(getOrderCreatedAt(order));
   const status = order.order_status || order.Order_Status;
 
@@ -31,12 +33,12 @@ const StatusBadge = ({ order }: { order: any }) => {
     return (
       <div className="bg-[#FFF3E0] text-[#FF9800] px-2 py-1 rounded-[6px] text-[10px] font-bold flex flex-col items-center min-w-[75px] leading-tight border border-[#FFE0B2]">
         <div className="flex items-center gap-1">
-          <span>{status === 'In_Kitchen' ? 'In Kitchen' : status}</span>
+          <span>{status === 'In_Kitchen' ? t('In Kitchen') : t(status)}</span>
           <FiClock className="w-2.5 h-2.5" />
         </div>
         {minutes !== null && (
           <span className="text-[#FF9800] text-[8px] font-semibold">
-            Started {minutes} min ago
+            {t('Started {{minutes}} min ago', { minutes })}
           </span>
         )}
       </div>
@@ -46,7 +48,7 @@ const StatusBadge = ({ order }: { order: any }) => {
   if (status === 'Served' || status === 'Ready' || status === 'Completed') {
     return (
       <div className="bg-[#E8F5E9] text-[#4CAF50] px-2 py-1.5 rounded-[6px] text-[10px] font-bold flex items-center gap-1 min-w-[75px] justify-center">
-        <span>{status === 'Completed' ? 'Served' : status}</span>
+        <span>{status === 'Completed' ? t('Served') : t(status)}</span>
         <FiCheck className="w-3 h-3" strokeWidth={3} />
       </div>
     );
@@ -55,10 +57,10 @@ const StatusBadge = ({ order }: { order: any }) => {
   if (status === 'Cancelled') {
     return (
       <div className="bg-[#FFEBEE] text-[#F44336] px-2 py-1 rounded-[6px] text-[10px] font-bold flex flex-col items-center min-w-[75px] leading-tight border border-[#FFCDD2]">
-        <span>Cancelled</span>
+        <span>{t('Cancelled')}</span>
         {minutes !== null && (
           <span className="text-[#F44336] text-[8px] font-semibold">
-            Started {minutes} min ago
+            {t('Started {{minutes}} min ago', { minutes })}
           </span>
         )}
       </div>
@@ -67,7 +69,7 @@ const StatusBadge = ({ order }: { order: any }) => {
 
   return (
     <span className="bg-gray-100 text-gray-700 px-2 py-1 rounded-full text-[10px] font-bold">
-      {status}
+      {t(status)}
     </span>
   );
 };
@@ -90,6 +92,7 @@ const CancelOrderInlineModal: React.FC<CancelModalProps> = ({
   onClose,
   onConfirm,
 }) => {
+  const { t } = useTranslation();
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
 
@@ -105,7 +108,7 @@ const CancelOrderInlineModal: React.FC<CancelModalProps> = ({
 
   const handleConfirm = () => {
     if (!reason.trim()) {
-      setError('Please provide a reason for cancellation.');
+      setError(t('Please provide a reason for cancellation.'));
       return;
     }
     setError('');
@@ -121,20 +124,17 @@ const CancelOrderInlineModal: React.FC<CancelModalProps> = ({
         className="bg-white rounded-3xl w-[420px] max-w-full shadow-2xl p-6 animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()} // don't close when clicking inside
       >
-        <h2 className="text-xl font-bold text-gray-900 mb-2">Cancel Order?</h2>
+        <h2 className="text-xl font-bold text-gray-900 mb-2">{t('Cancel Order?')}</h2>
         <p className="text-sm text-gray-500 mb-4">
           {orderLabel ? (
-            <>
-              This will cancel order <span className="font-semibold">#{orderLabel}</span>. Please
-              tell us why.
-            </>
+            t('This will cancel order #{{order}}. Please tell us why.', { order: orderLabel })
           ) : (
-            'This will cancel the order. Please tell us why.'
+            t('This will cancel the order. Please tell us why.')
           )}
         </p>
 
         <label className="block text-xs font-semibold text-gray-600 mb-1">
-          Reason <span className="text-red-500">*</span>
+          {t('Reason')} <span className="text-red-500">*</span>
         </label>
         <textarea
           value={reason}
@@ -143,7 +143,7 @@ const CancelOrderInlineModal: React.FC<CancelModalProps> = ({
             setError('');
           }}
           rows={3}
-          placeholder="e.g. Guest changed their mind"
+          placeholder={t('e.g. Guest changed their mind')}
           className={`w-full rounded-xl border p-3 text-sm outline-none resize-none transition-colors ${
             error ? 'border-red-400' : 'border-gray-200 focus:border-[#8E24AA]'
           }`}
@@ -156,14 +156,14 @@ const CancelOrderInlineModal: React.FC<CancelModalProps> = ({
             disabled={loading}
             className="flex-1 py-3 rounded-xl font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200 disabled:opacity-60 transition-colors"
           >
-            Keep Order
+            {t('Keep Order')}
           </button>
           <button
             onClick={handleConfirm}
             disabled={loading}
             className="flex-1 py-3 rounded-xl font-semibold text-white bg-red-500 hover:bg-red-600 disabled:opacity-60 transition-colors"
           >
-            {loading ? 'Cancelling...' : 'Cancel Order'}
+            {loading ? t('Cancelling...') : t('Cancel Order')}
           </button>
         </div>
       </div>
@@ -181,9 +181,15 @@ interface OrderCardProps {
 }
 
 const OrderCard = ({ order, onClick, onCancelled }: OrderCardProps) => {
+  const { t, i18n } = useTranslation();
+  const formatMoney = (amount: number) => formatOrderMoney(amount, i18n.language);
   const breakdown = getOrderHistoryBreakdown(order);
   const fulfillmentType = getOrderFulfillmentType(order);
   const tableContext = getOrderTableContext(order);
+  const tableContextMatch = tableContext?.match(/^Table\s+(.+)$/i);
+  const localizedTableContext = tableContextMatch
+    ? t('Table {{table}}', { table: tableContextMatch[1] })
+    : tableContext;
   const taxPercentage =
     breakdown.subtotal > 0
       ? ((breakdown.tax / breakdown.subtotal) * 100).toFixed(0)
@@ -219,12 +225,12 @@ const OrderCard = ({ order, onClick, onCancelled }: OrderCardProps) => {
     try {
       await cancelOrder({ id: order.POS_Order_id, reason }).unwrap();
       setShowCancelModal(false);
-      showToast('Order cancelled successfully', 'success');
+      showToast(t('Order cancelled successfully'), 'success');
       onCancelled?.(order);
     } catch (err: any) {
       console.error('Cancel failed:', err);
       showToast(
-        err?.data?.message || err?.message || 'Failed to cancel order',
+        err?.data?.message || err?.message || t('Failed to cancel order'),
         'error'
       );
     }
@@ -258,11 +264,11 @@ const OrderCard = ({ order, onClick, onCancelled }: OrderCardProps) => {
         if (response instanceof Blob) {
           URL.revokeObjectURL(url);
         }
-        showToast('PDF downloaded successfully', 'success');
+        showToast(t('PDF downloaded successfully'), 'success');
       }
     } catch (err) {
       console.error('Failed to fetch PDF:', err);
-      showToast('Failed to download PDF', 'error');
+      showToast(t('Failed to download PDF'), 'error');
     }
   };
 
@@ -295,20 +301,20 @@ const OrderCard = ({ order, onClick, onCancelled }: OrderCardProps) => {
               </span>
             </div>
             <div className="text-[13px] font-bold text-black mt-0.5">
-              {tableContext ?? fulfillmentType}
+              {localizedTableContext ?? t(fulfillmentType)}
             </div>
-            {tableContext && (
-              <div className="text-[11px] text-gray-500 font-medium">{fulfillmentType}</div>
+            {localizedTableContext && (
+              <div className="text-[11px] text-gray-500 font-medium">{t(fulfillmentType)}</div>
             )}
             <div className="text-[11px] text-gray-500 font-medium">
-              {breakdown.items.length} items
+              {t('{{count}} items', { count: breakdown.items.length })}
             </div>
           </div>
 
           <div className="flex flex-col items-end gap-1">
             <StatusBadge order={order} />
             <div className="bg-white px-2 py-0.5 rounded-[4px] text-[9px] text-gray-600 font-bold border border-gray-200 shadow-sm flex items-center gap-1 mt-1">
-              {fulfillmentType}
+              {t(fulfillmentType)}
             </div>
           </div>
         </div>
@@ -324,17 +330,23 @@ const OrderCard = ({ order, onClick, onCancelled }: OrderCardProps) => {
                 <span className="text-gray-800 font-medium">
                   {item.quantity} x {item.name}
                 </span>
-                <span className="font-bold text-black">{formatOrderMoney(item.lineTotal)}</span>
+                <span className="font-bold text-black">{formatMoney(item.lineTotal)}</span>
               </div>
               <div className="pl-2 text-[10px] text-gray-500">
-                Item {formatOrderMoney(item.price)} each
+                {t('Item {{price}} each', { price: formatMoney(item.price) })}
                 {item.variant && (
-                  <div>+ {item.variant.name}: {formatOrderMoney(item.variant.price)} each</div>
+                  <div>+ {t('{{name}}: {{price}} each', {
+                    name: item.variant.name,
+                    price: formatMoney(item.variant.price),
+                  })}</div>
                 )}
                 {item.addOns.map((addon) => (
-                  <div key={addon.id}>+ {addon.name}: {formatOrderMoney(addon.price)} each</div>
+                  <div key={addon.id}>+ {t('{{name}}: {{price}} each', {
+                    name: addon.name,
+                    price: formatMoney(addon.price),
+                  })}</div>
                 ))}
-                {item.note && <div>Note: {item.note}</div>}
+                {item.note && <div>{t('Note:')} {item.note}</div>}
               </div>
             </div>
           ))}
@@ -348,49 +360,49 @@ const OrderCard = ({ order, onClick, onCancelled }: OrderCardProps) => {
         {/* ===== Summary ===== */}
         <div className="px-4 pt-3 pb-3 bg-[#FAFAFA]">
           <div className="flex justify-between text-[11px] text-gray-500 mb-1">
-            <span>Tax {taxPercentage}%</span>
-            <span>{formatOrderMoney(breakdown.tax)}</span>
+            <span>{t('Tax {{percentage}}%', { percentage: taxPercentage })}</span>
+            <span>{formatMoney(breakdown.tax)}</span>
           </div>
           <div className="flex justify-between text-[11px] text-gray-600 mb-1">
-            <span>Persisted subtotal</span>
-            <span>{formatOrderMoney(breakdown.subtotal)}</span>
+            <span>{t('Persisted subtotal')}</span>
+            <span>{formatMoney(breakdown.subtotal)}</span>
           </div>
           {breakdown.discount !== 0 && (
             <div className="flex justify-between text-[11px] text-gray-600 mb-1">
-              <span>Discount</span>
-              <span>-{formatOrderMoney(breakdown.discount)}</span>
+              <span>{t('Discount')}</span>
+              <span>-{formatMoney(breakdown.discount)}</span>
             </div>
           )}
           {breakdown.serviceCharge !== 0 && (
             <div className="flex justify-between text-[11px] text-gray-600 mb-1">
-              <span>Service charge</span>
-              <span>{formatOrderMoney(breakdown.serviceCharge)}</span>
+              <span>{t('Service charge')}</span>
+              <span>{formatMoney(breakdown.serviceCharge)}</span>
             </div>
           )}
           {breakdown.fees !== 0 && (
             <div className="flex justify-between text-[11px] text-gray-600 mb-1">
-              <span>Fees</span>
-              <span>{formatOrderMoney(breakdown.fees)}</span>
+              <span>{t('Fees')}</span>
+              <span>{formatMoney(breakdown.fees)}</span>
             </div>
           )}
           {Math.abs(breakdown.subtotalAdjustment) >= 0.01 && (
             <div className="flex justify-between text-[10px] text-amber-700 mb-1">
-              <span>Unitemized subtotal difference</span>
-              <span>{formatOrderMoney(breakdown.subtotalAdjustment)}</span>
+              <span>{t('Unitemized subtotal difference')}</span>
+              <span>{formatMoney(breakdown.subtotalAdjustment)}</span>
             </div>
           )}
           {Math.abs(breakdown.totalAdjustment) >= 0.01 && (
             <div className="flex justify-between text-[10px] text-amber-700 mb-1">
-              <span>Unitemized total adjustment</span>
-              <span>{formatOrderMoney(breakdown.totalAdjustment)}</span>
+              <span>{t('Unitemized total adjustment')}</span>
+              <span>{formatMoney(breakdown.totalAdjustment)}</span>
             </div>
           )}
           <div className="flex justify-between items-end">
             <div className="flex flex-col">
-              <span className="text-[13px] font-extrabold text-gray-900">Total</span>
+              <span className="text-[13px] font-extrabold text-gray-900">{t('Total')}</span>
             </div>
             <span className="text-[13px] font-extrabold text-gray-900">
-              {formatOrderMoney(breakdown.total)}
+              {formatMoney(breakdown.total)}
             </span>
           </div>
         </div>
@@ -404,7 +416,7 @@ const OrderCard = ({ order, onClick, onCancelled }: OrderCardProps) => {
             }}
             className="flex-1 bg-[#C8E6C9] text-[#1B5E20] text-[10px] font-bold py-1.5 rounded-md hover:bg-[#A5D6A7] transition-colors"
           >
-            View
+            {t('View')}
           </button>
 
           <button
@@ -412,10 +424,10 @@ const OrderCard = ({ order, onClick, onCancelled }: OrderCardProps) => {
             disabled={!canCancel}
             title={
               isCancelled
-                ? 'Order already cancelled'
+                ? t('Order already cancelled')
                 : isPaid
-                  ? 'Paid orders cannot be cancelled'
-                  : 'Cancel this order'
+                  ? t('Paid orders cannot be cancelled')
+                  : t('Cancel this order')
             }
             className={`flex-1 text-[10px] font-bold py-1.5 rounded-md transition-colors ${
               canCancel
@@ -423,7 +435,7 @@ const OrderCard = ({ order, onClick, onCancelled }: OrderCardProps) => {
                 : 'bg-gray-100 text-gray-400 cursor-not-allowed'
             }`}
           >
-            {isCancelling ? '...' : isCancelled ? 'Cancelled' : 'Cancel'}
+            {isCancelling ? '...' : isCancelled ? t('Cancelled') : t('Cancel')}
           </button>
 
           {/* ✅ 4. Connected Print Button to the PDF logic */}
@@ -432,7 +444,7 @@ const OrderCard = ({ order, onClick, onCancelled }: OrderCardProps) => {
             disabled={isFetchingPdf}
             className="flex-1 bg-[#F8BBD0] text-[#880E4F] text-[10px] font-bold py-1.5 rounded-md hover:bg-[#F48FB1] transition-colors disabled:opacity-50"
           >
-            {isFetchingPdf ? 'Wait...' : 'Print'}
+            {isFetchingPdf ? t('Wait...') : t('Print')}
           </button>
         </div>
       </div>

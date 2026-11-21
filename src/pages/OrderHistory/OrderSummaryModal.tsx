@@ -1,6 +1,7 @@
 // src/pages/OrderHistory/OrderSummaryModal.tsx
 import React from 'react';
 import { IoCloseOutline, IoPrintOutline } from 'react-icons/io5';
+import { useTranslation } from 'react-i18next';
 import { formatOrderMoney, type OrderHistoryBreakdown } from './orderBreakdown';
 
 interface OrderSummaryModalProps {
@@ -22,7 +23,6 @@ interface OrderSummaryModalProps {
     isPaid: boolean;
     canPay: boolean;
   };
-  onUpdateItemQuantity: (itemId: string | number, newQty: number) => void;
   onChoosePaymentOption: () => void;
 }
 
@@ -32,9 +32,14 @@ export const OrderSummaryModal: React.FC<OrderSummaryModalProps> = ({
   isLoading = false,
   loadError = '',
   order,
-  onUpdateItemQuantity,
   onChoosePaymentOption,
 }) => {
+  const { t, i18n } = useTranslation();
+  const formatMoney = (amount: number) => formatOrderMoney(amount, i18n.language);
+  const tableContextMatch = order.tableContext?.match(/^Table\s+(.+)$/i);
+  const tableContext = tableContextMatch
+    ? t('Table {{table}}', { table: tableContextMatch[1] })
+    : order.tableContext;
   if (!open) return null;
 
   const handlePrint = () => {
@@ -63,9 +68,10 @@ export const OrderSummaryModal: React.FC<OrderSummaryModalProps> = ({
         
         {/* Header */}
         <div className="flex items-center justify-between px-6 pt-6 pb-4">
-          <h2 className="text-[20px] font-bold text-gray-900">Order Summary</h2>
+          <h2 className="text-[20px] font-bold text-gray-900">{t('Order Summary')}</h2>
           <button
             onClick={onClose}
+            aria-label={t('Close')}
             className="text-gray-700 hover:text-black transition-colors"
           >
             <IoCloseOutline size={28} strokeWidth={2} />
@@ -75,19 +81,22 @@ export const OrderSummaryModal: React.FC<OrderSummaryModalProps> = ({
         {/* Subtitle */}
         <div className="px-6 mb-6">
           <p className="text-[13px] font-medium text-[#C2185B]">
-            Order #{order.orderId} · {order.fulfillmentType}
+            {t('Order #{{orderId}} · {{fulfillmentType}}', {
+              orderId: order.orderId,
+              fulfillmentType: t(order.fulfillmentType),
+            })}
           </p>
-          {order.tableContext && (
-            <p className="mt-1 text-xs text-gray-500">{order.tableContext}</p>
+          {tableContext && (
+            <p className="mt-1 text-xs text-gray-500">{tableContext}</p>
           )}
           {isLoading && (
             <p className="mt-2 text-xs text-gray-500" role="status">
-              Loading persisted order details…
+              {t('Loading persisted order details…')}
             </p>
           )}
           {loadError && (
             <p className="mt-2 rounded-md bg-amber-50 p-2 text-xs text-amber-800" role="alert">
-              {loadError}
+              {t(loadError)}
             </p>
           )}
         </div>
@@ -101,40 +110,28 @@ export const OrderSummaryModal: React.FC<OrderSummaryModalProps> = ({
                   <span className="font-semibold text-gray-800 flex-1 truncate pr-2">
                     {item.quantity} x {item.name}
                   </span>
-                  <div className="flex items-center gap-3 mx-2">
-                    <button
-                      onClick={() => {
-                        if (item.quantity > 1) {
-                          onUpdateItemQuantity(item.itemId, item.quantity - 1);
-                        }
-                      }}
-                      className="w-[22px] h-[22px] flex items-center justify-center rounded-[4px] bg-gradient-to-br from-[#9C27B0] to-[#E91E63] text-white text-[16px] font-medium leading-none pb-0.5"
-                    >
-                      -
-                    </button>
-                    <span className="w-4 text-center font-bold text-gray-900 text-[14px]">
-                      {item.quantity}
-                    </span>
-                    <button
-                      onClick={() => onUpdateItemQuantity(item.itemId, item.quantity + 1)}
-                      className="w-[22px] h-[22px] flex items-center justify-center rounded-[4px] bg-gradient-to-br from-[#9C27B0] to-[#E91E63] text-white text-[16px] font-medium leading-none pb-0.5"
-                    >
-                      +
-                    </button>
-                  </div>
+                  <span className="mx-3 w-8 text-center font-bold text-gray-900 text-[14px]">
+                    × {item.quantity}
+                  </span>
                   <span className="font-semibold text-gray-500 w-[100px] text-right">
-                    {formatOrderMoney(item.lineTotal)}
+                    {formatMoney(item.lineTotal)}
                   </span>
                 </div>
                 <div className="pl-2 text-[11px] text-gray-500">
-                  <div>Item: {formatOrderMoney(item.price)} each</div>
+                  <div>{t('Item {{price}} each', { price: formatMoney(item.price) })}</div>
                   {item.variant && (
-                    <div>+ {item.variant.name}: {formatOrderMoney(item.variant.price)} each</div>
+                    <div>+ {t('{{name}}: {{price}} each', {
+                      name: item.variant.name,
+                      price: formatMoney(item.variant.price),
+                    })}</div>
                   )}
                   {item.addOns.map((addon) => (
-                    <div key={addon.id}>+ {addon.name}: {formatOrderMoney(addon.price)} each</div>
+                    <div key={addon.id}>+ {t('{{name}}: {{price}} each', {
+                      name: addon.name,
+                      price: formatMoney(addon.price),
+                    })}</div>
                   ))}
-                  {item.note && <div>Note: {item.note}</div>}
+                  {item.note && <div>{t('Note:')} {item.note}</div>}
                 </div>
               </div>
             ))}
@@ -147,49 +144,49 @@ export const OrderSummaryModal: React.FC<OrderSummaryModalProps> = ({
         {/* Totals Section */}
         <div className="px-6 pb-6">
           <div className="flex justify-between text-[13px] font-semibold text-gray-800 mb-2">
-            <span>Items Net Total</span>
-            <span>{formatOrderMoney(order.subtotal)}</span>
+            <span>{t('Items Net Total')}</span>
+            <span>{formatMoney(order.subtotal)}</span>
           </div>
           <div className="flex justify-between text-[13px] font-semibold text-gray-800 mb-2">
-            <span>Taxes</span>
-            <span>{formatOrderMoney(order.tax)}</span>
+            <span>{t('Taxes')}</span>
+            <span>{formatMoney(order.tax)}</span>
           </div>
           {order.breakdown.discount !== 0 && (
             <div className="flex justify-between text-[13px] font-semibold text-gray-800 mb-2">
-              <span>Discount</span>
-              <span>-{formatOrderMoney(order.breakdown.discount)}</span>
+              <span>{t('Discount')}</span>
+              <span>-{formatMoney(order.breakdown.discount)}</span>
             </div>
           )}
           {order.breakdown.serviceCharge !== 0 && (
             <div className="flex justify-between text-[13px] font-semibold text-gray-800 mb-2">
-              <span>Service charge</span>
-              <span>{formatOrderMoney(order.breakdown.serviceCharge)}</span>
+              <span>{t('Service charge')}</span>
+              <span>{formatMoney(order.breakdown.serviceCharge)}</span>
             </div>
           )}
           {order.breakdown.fees !== 0 && (
             <div className="flex justify-between text-[13px] font-semibold text-gray-800 mb-2">
-              <span>Fees</span>
-              <span>{formatOrderMoney(order.breakdown.fees)}</span>
+              <span>{t('Fees')}</span>
+              <span>{formatMoney(order.breakdown.fees)}</span>
             </div>
           )}
           {Math.abs(subtotalAdjustment) >= 0.01 && (
             <div className="flex justify-between text-[11px] font-semibold text-amber-700 mb-2">
-              <span>Unitemized subtotal difference</span>
-              <span>{formatOrderMoney(subtotalAdjustment)}</span>
+              <span>{t('Unitemized subtotal difference')}</span>
+              <span>{formatMoney(subtotalAdjustment)}</span>
             </div>
           )}
           {Math.abs(totalAdjustment) >= 0.01 && (
             <div className="flex justify-between text-[11px] font-semibold text-amber-700 mb-2">
-              <span>Unitemized total adjustment</span>
-              <span>{formatOrderMoney(totalAdjustment)}</span>
+              <span>{t('Unitemized total adjustment')}</span>
+              <span>{formatMoney(totalAdjustment)}</span>
             </div>
           )}
           
           <div className="h-[1px] w-full bg-[#F48FB1] my-3 opacity-50"></div>
           
           <div className="flex justify-between text-[14px] font-bold text-gray-900 mb-8">
-            <span>Total</span>
-            <span>{formatOrderMoney(order.total)}</span>
+            <span>{t('Total')}</span>
+            <span>{formatMoney(order.total)}</span>
           </div>
 
           {/* Action Buttons */}
@@ -199,14 +196,14 @@ export const OrderSummaryModal: React.FC<OrderSummaryModalProps> = ({
               className="w-full flex items-center justify-center gap-2 py-3.5 rounded-[10px] text-white font-semibold text-[14px] bg-gradient-to-r from-[#6A1B9A] to-[#D32F2F] hover:opacity-90 transition-opacity"
             >
               <IoPrintOutline size={18} />
-              Print Bill
+              {t('Print Bill')}
             </button>
             {order.isPaid ? (
               <div
                 className="w-full rounded-[10px] bg-emerald-50 py-3.5 text-center text-sm font-semibold text-emerald-700"
                 role="status"
               >
-                Order already paid
+                {t('Order already paid')}
               </div>
             ) : (
               <button
@@ -215,10 +212,10 @@ export const OrderSummaryModal: React.FC<OrderSummaryModalProps> = ({
                 className="w-full rounded-[10px] bg-gradient-to-r from-[#6A1B9A] to-[#D32F2F] py-3.5 text-[14px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {order.canPay
-                  ? 'Choose Payment Option'
+                  ? t('Choose Payment Option')
                   : isLoading
-                    ? 'Checking payment status…'
-                    : 'Payment status unavailable'}
+                    ? t('Checking payment status…')
+                    : t('Payment status unavailable')}
               </button>
             )}
           </div>
