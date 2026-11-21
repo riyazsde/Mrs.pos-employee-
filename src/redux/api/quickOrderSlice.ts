@@ -9,6 +9,7 @@ import type {
   UpdateOrderStatusBody,
   Floor,
   FloorWithTablesResponse,
+  Table,
   PaymentOptionsResponse,
   BarTabClosePaymentBody,
   CreateSplitPaymentBody,
@@ -85,7 +86,7 @@ export const quickOrderApi = createApi({
       providesTags: ['FloorTables'],
     }),
 
-    getAllTables: builder.query<ApiResponse<any[]>, void>({
+    getAllTables: builder.query<ApiResponse<Table[]>, void>({
       query: () => '/api/v1/admin/table/getbyauth',
       providesTags: ['TableStatus'],
     }),

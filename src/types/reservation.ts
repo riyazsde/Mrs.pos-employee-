@@ -22,6 +22,8 @@ export interface Reservation {
   Reservations_id: number;
   customer_name?: string;
   customer_mobile?: string;
+  occasion?: string;
+  duration_minutes?: number;
   CreateAt: string;
   UpdatedAt: string;
 }

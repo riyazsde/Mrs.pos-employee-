@@ -10,6 +10,7 @@ import {
 } from '../../redux/api/reservationApi';
 import {
   useGetAllFloorsQuery,
+  useGetAllTablesQuery,
   useGetFloorWithTablesQuery,
 } from '../../redux/api/quickOrderSlice';
 import type {
@@ -24,6 +25,7 @@ const RESERVATION_WINDOW_DAYS = 9;
 const PHONE_DIGIT_COUNT = 10;
 const GUEST_NAME_MAX_LENGTH = 100;
 const NOTES_MAX_LENGTH = 500;
+const RESERVATION_TIME_ZONE = 'Asia/Kolkata';
 
 type NewReservationDraft = CreateReservationPayload & {
   reservation_time: string;
@@ -96,6 +98,30 @@ const getDateInputValue = (value: string): string => {
   if (dateOnly) return dateOnly;
   const parsedDate = new Date(value);
   return Number.isNaN(parsedDate.getTime()) ? '' : toLocalDateString(parsedDate);
+};
+
+const formatReservationDateTime = (value: string): string => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: RESERVATION_TIME_ZONE,
+    timeZoneName: 'short',
+  }).format(date);
+};
+
+const formatDuration = (minutes: number | undefined): string => {
+  if (!minutes || minutes < 1) return '—';
+  const hours = Math.floor(minutes / 60);
+  const remainingMinutes = minutes % 60;
+  return [
+    hours ? `${hours} hr` : '',
+    remainingMinutes ? `${remainingMinutes} min` : '',
+  ].filter(Boolean).join(' ');
 };
 
 const useReservationTableOptions = (floorId: number) => {
@@ -705,6 +731,8 @@ const EditReservationModal = ({
   isSubmitting: boolean;
 }) => {
   const { t } = useTranslation(); // ✅ Added i18n hook
+  const { data: allTablesResponse } = useGetAllTablesQuery();
+  const allTables = allTablesResponse?.data ?? [];
 
   const [formData, setFormData] = useState<UpdateReservationPayload>({
     id: 0,
@@ -761,6 +789,20 @@ const EditReservationModal = ({
                 className="w-full border border-gray-200 bg-gray-50 rounded-md p-2 text-sm text-gray-500 cursor-not-allowed"
               />
             </div>
+            <div className="grid grid-cols-3 gap-3 text-sm">
+              <div>
+                <span className="block text-[11px] text-gray-600 mb-1">{t('Phone')}</span>
+                <span>{reservation.customer_mobile || '—'}</span>
+              </div>
+              <div>
+                <span className="block text-[11px] text-gray-600 mb-1">{t('Occasion')}</span>
+                <span>{reservation.occasion || '—'}</span>
+              </div>
+              <div>
+                <span className="block text-[11px] text-gray-600 mb-1">{t('Estimated Duration')}</span>
+                <span>{formatDuration(reservation.duration_minutes)}</span>
+              </div>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label htmlFor="edit-reservation-party-size" className="block text-[11px] text-gray-600 mb-1">{t('Party Size')}</label>
@@ -783,11 +825,14 @@ const EditReservationModal = ({
                   onChange={handleChange}
                   className="w-full border border-gray-300 rounded-md p-2 text-sm bg-white focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500"
                 >
-                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((t_item) => (
-                    <option key={t_item} value={t_item}>
-                      {t('Table')} {t_item}
+                  {allTables.map((table) => (
+                    <option key={table.Table_id} value={table.Table_id}>
+                      {getTableLabel(table)}
                     </option>
                   ))}
+                  {!allTables.some((table) => table.Table_id === formData.Table_id) && (
+                    <option value={formData.Table_id}>{`${t('Table')} ${formData.Table_id}`}</option>
+                  )}
                 </select>
               </div>
             </div>
@@ -904,6 +949,7 @@ export default function ReservationPage() {
   const [inlineForm, setInlineForm] = useState({
     title: '',
     customer_mobile: '',
+    occasion: '',
     people_count: 1,
     Date_time: '',
     slots: '',
@@ -929,6 +975,8 @@ export default function ReservationPage() {
   });
 
   const { data: reservations = [], isLoading } = useGetReservationsQuery();
+  const { data: allTablesResponse } = useGetAllTablesQuery();
+  const allTables = allTablesResponse?.data ?? [];
   const [createEmployeeReservation, { isLoading: isCreating }] =
     useCreateEmployeeReservationMutation();
   const [updateReservation, { isLoading: isUpdating }] = useUpdateReservationMutation();
@@ -950,6 +998,13 @@ export default function ReservationPage() {
     !selectedForInline &&
     selectedInlineTable != null &&
     Number(inlineForm.people_count) > getTableCapacity(selectedInlineTable);
+  const inlineTimeRange = parseTimeRange(inlineForm.slots_time);
+  const inlineDurationMinutes = inlineForm.slots_time
+    ? inlineGeneratedSlotsData?.slot_duration ??
+      (inlineTimeRange
+        ? getSlotDurationMinutes(inlineTimeRange[0], inlineTimeRange[1])
+        : undefined)
+    : selectedForInline?.duration_minutes;
 
   useEffect(() => {
     if (selectedForInline || !reservationFloors.length) return;
@@ -990,6 +1045,7 @@ export default function ReservationPage() {
       setInlineForm({
         title: selectedForInline.title ?? '',
         customer_mobile: selectedForInline.customer_mobile ?? '',
+        occasion: selectedForInline.occasion ?? '',
         people_count: selectedForInline.people_count,
         Date_time: selectedForInline.Date_time,
         slots: selectedForInline.slots ?? '',
@@ -1008,6 +1064,7 @@ export default function ReservationPage() {
     setInlineForm({
       title: '',
       customer_mobile: '',
+      occasion: '',
       people_count: 1,
       Date_time: '',
       slots: '',
@@ -1154,10 +1211,11 @@ export default function ReservationPage() {
         slots: selectedGeneratedSlot.slot_type,
         slots_time: selectedGeneratedSlot.slots_time,
         duration_minutes:
-          inlineGeneratedSlotsData?.slot_duration ??
+          inlineDurationMinutes ??
           getSlotDurationMinutes(selectedSlotTimeRange[0], selectedSlotTimeRange[1]),
         title: guestName,
         customer_mobile: inlineForm.customer_mobile,
+        occasion: inlineForm.occasion.trim(),
         Floor: selectedTable.Floor_id,
         Capacity_count: getTableCapacity(selectedTable),
         people_count: Number(inlineForm.people_count) || 1,
@@ -1225,6 +1283,9 @@ export default function ReservationPage() {
                 reservations.map((res, index) => {
                   const isSelected = selectedForInline?._id === res._id;
                   const mockStatus = index === 0 ? 'Upcoming' : index === 1 ? 'Upcoming' : index === 2 ? 'Tomorrow' : 'Confirmed';
+                  const reservationTable = allTables.find(
+                    (table) => table.Table_id === res.Table_id,
+                  );
                   
                   return (
                     <div
@@ -1242,13 +1303,10 @@ export default function ReservationPage() {
                         {getStatusBadge(mockStatus)}
                       </div>
                       <p className="text-xs text-gray-500">
-                        {new Date(res.Date_time).toLocaleString('en-US', {
-                          month: 'short',
-                          day: 'numeric',
-                          hour: 'numeric',
-                          minute: '2-digit',
-                        })}{' '}
-                        - {t('Table')} {res.Table_id} {res.Notes ? `- ${res.Notes}` : ''}
+                        {formatReservationDateTime(res.Date_time)}{' '}
+                        - {reservationTable
+                          ? getTableLabel(reservationTable)
+                          : `${t('Table')} ${res.Table_id}`} {res.Notes ? `- ${res.Notes}` : ''}
                       </p>
 
                       <div className="flex gap-2 mt-3">
@@ -1348,9 +1406,12 @@ export default function ReservationPage() {
                   <input
                     id="inline-reservation-occasion"
                     type="text"
+                    value={inlineForm.occasion}
+                    onChange={(e) => setInlineForm((p) => ({ ...p, occasion: e.target.value }))}
                     placeholder={t('Birthday, Business, VIP...')}
                     maxLength={100}
-                    className="w-full border border-gray-300 rounded-md p-2 text-sm focus:outline-none focus:border-purple-500"
+                    disabled={!!selectedForInline}
+                    className="w-full border border-gray-300 rounded-md p-2 text-sm focus:outline-none focus:border-purple-500 disabled:bg-gray-50 disabled:text-gray-500"
                   />
                 </div>
                 <div>
@@ -1358,12 +1419,12 @@ export default function ReservationPage() {
                   <input
                     id="inline-reservation-duration"
                     type="text"
-                    placeholder={t('__hr __min')}
-                    maxLength={20}
+                    value={formatDuration(inlineDurationMinutes)}
+                    readOnly
                     aria-describedby="inline-reservation-duration-help"
-                    className="w-full border border-gray-300 rounded-md p-2 text-sm text-gray-400 focus:outline-none focus:border-purple-500"
+                    className="w-full border border-gray-300 rounded-md p-2 text-sm text-gray-500 bg-gray-50"
                   />
-                  <p id="inline-reservation-duration-help" className="sr-only">{t('Enter duration in hours and minutes.')}</p>
+                  <p id="inline-reservation-duration-help" className="sr-only">{t('Duration is determined by the selected reservation slot.')}</p>
                 </div>
               </div>
 
