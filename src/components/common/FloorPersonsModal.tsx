@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface FloorPersonsModalProps {
   open: boolean;
@@ -9,6 +10,7 @@ interface FloorPersonsModalProps {
 const floors = ['F-01', 'F-02', 'F-03', 'F-04', 'F-05', 'F-06'];
 
 const FloorPersonsModal: React.FC<FloorPersonsModalProps> = ({ open, onClose, onSelect }) => {
+  const { t } = useTranslation();
   const [persons, setPersons] = useState(1);
   const [selectedFloor, setSelectedFloor] = useState<string>('F-01');
 
@@ -20,13 +22,13 @@ const FloorPersonsModal: React.FC<FloorPersonsModalProps> = ({ open, onClose, on
       <div className="bg-white rounded-2xl w-[340px] max-w-full shadow-xl overflow-hidden relative z-10">
         {/* Header */}
         <div className="bg-gradient-to-r from-[#6A1B9A] to-[#D32F2F] p-4 text-white rounded-t-2xl">
-          <div className="text-xl font-bold">Floor Map</div>
-          <div className="text-sm font-normal">Select Floor and Persons</div>
+          <div className="text-xl font-bold">{t("Floor Map")}</div>
+          <div className="text-sm font-normal">{t("Select Floor and Persons")}</div>
         </div>
         {/* Content */}
         <div className="p-6">
           <div className="mb-6">
-            <div className="font-semibold mb-2">Select Persons:</div>
+            <div className="font-semibold mb-2">{t("Select Persons:")}</div>
             <div className="flex items-center justify-center gap-2">
               <button
                 className="w-10 h-10 rounded-l-lg bg-gradient-to-r from-[#6A1B9A] to-[#D32F2F] text-white text-2xl flex items-center justify-center"
@@ -46,7 +48,7 @@ const FloorPersonsModal: React.FC<FloorPersonsModalProps> = ({ open, onClose, on
             </div>
           </div>
           <div className="mb-6">
-            <div className="font-semibold mb-2">Select Floor:</div>
+            <div className="font-semibold mb-2">{t("Select Floor:")}</div>
             <div className="grid grid-cols-3 gap-3">
               {floors.map((floor) => (
                 <button
@@ -66,7 +68,8 @@ const FloorPersonsModal: React.FC<FloorPersonsModalProps> = ({ open, onClose, on
               onClose();
             }}
           >
-            Select Table
+
+            {t("Select Table")}
           </button>
         </div>
       </div>
@@ -74,4 +77,4 @@ const FloorPersonsModal: React.FC<FloorPersonsModalProps> = ({ open, onClose, on
   );
 };
 
-export default FloorPersonsModal; 
+export default FloorPersonsModal;

@@ -17,6 +17,8 @@ import {
 } from "@/redux/slice/chatSlice";
 import type { ApiConversation, ApiMessage } from "@/api/chatApi";
 import { useChatSocket } from "@/hooks/useChatSocket";
+import { useTranslation } from 'react-i18next';
+import { getStoredAuthToken, isSessionExpiredMessage } from '@/utils/authToken';
 
 // --- Types ---
 interface User {
@@ -51,10 +53,10 @@ const roles = ["All", "Waiters", "Chefs", "Managers"];
 
 const mapApiToChat = (apiChat: ApiConversation, myUserIds: string[]): Chat => {
   const rawLastMsg = apiChat.last_message as any;
-  
+
   // CRITICAL FIX: Safely extract text. It might be an object or missing entirely.
-  const safeText = typeof rawLastMsg?.message === "string" 
-    ? rawLastMsg.message 
+  const safeText = typeof rawLastMsg?.message === "string"
+    ? rawLastMsg.message
     : "";
 
   const mappedLastMessage = rawLastMsg
@@ -131,6 +133,7 @@ const ChatTile = ({
   selected: boolean;
   onClick: () => void;
 }) => {
+  const { t } = useTranslation();
   const unreadCount = chat.type === "group" ? chat.lastMessage.unreadCount : 0;
 
   return (
@@ -142,7 +145,7 @@ const ChatTile = ({
     >
       <img
         src={chat.avatar || "/default-avatar.png"}
-        alt="avatar"
+        alt={t("avatar")}
         className="w-12 h-12 rounded-full object-cover bg-yellow-200"
       />
       <div className="flex-1 min-w-0">
@@ -152,7 +155,7 @@ const ChatTile = ({
             ? chat.lastMessage.senderName
               ? `${chat.lastMessage.senderName.split("@")[0]}: ${chat.lastMessage.text}`
               : chat.lastMessage.text
-            : "Manager online payment..."}
+            : t("Manager online payment...")}
         </div>
       </div>
       <div className="flex flex-col items-end min-w-[40px]">
@@ -202,6 +205,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   socketConnected,
   myUserIds,
 }) => {
+  const { t } = useTranslation();
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -212,7 +216,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   }, [messages.length]);
 
   if (loading) {
-    return <div className="flex-1 flex items-center justify-center">Loading chat history...</div>;
+    return <div className="flex-1 flex items-center justify-center">{t("Loading chat history...")}</div>;
   }
 
   const handleSend = async () => {
@@ -251,7 +255,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         <div className="relative">
           <img
             src={chat.avatar || "/default-avatar.png"}
-            alt="avatar"
+            alt={t("avatar")}
             className="w-10 h-10 rounded-full object-cover bg-yellow-200"
           />
           {chat.type === "group" && (
@@ -266,9 +270,9 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
             {chat.name}
           </span>
           <span className="text-xs text-gray-400">
-            {chat.type === "individual" ? chat.lastSeen : "last seen 45 minutes ago"}
+            {chat.type === "individual" ? chat.lastSeen : t("last seen 45 minutes ago")}
           </span>
-          {!socketConnected && <span className="text-xs text-red-500">Reconnecting…</span>}
+          {!socketConnected && <span className="text-xs text-red-500">{t("Reconnecting…")}</span>}
         </div>
         <button className="text-gray-400 hover:text-gray-600">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
@@ -279,7 +283,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
 
       <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 md:px-8 py-4 bg-white min-h-0">
         {messages.length === 0 ? (
-          <div className="text-center text-[#222] mt-20">No messages yet. Say hello!</div>
+          <div className="text-center text-[#222] mt-20">{t("No messages yet. Say hello!")}</div>
         ) : (
           messages.map((msg) => {
             const mine =
@@ -303,7 +307,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
                     <div className="flex items-center gap-2 mb-1 ml-1">
                       <img
                         src="/default-avatar.png"
-                        alt="sender"
+                        alt={t("sender")}
                         className="w-5 h-5 rounded-full bg-gray-300"
                       />
                       <span className="text-xs font-semibold text-gray-700">
@@ -345,7 +349,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         <input
           type="text"
           className="flex-1 border-none outline-none text-base text-[#666668] placeholder-gray-400 bg-transparent"
-          placeholder="Start typing..."
+          placeholder={t("Start typing...")}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           onKeyDown={(e) => {
@@ -374,7 +378,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
           disabled={sending || !message.trim() || !socketConnected}
         >
           {message.trim() ? (
-            <img src={sendIcon} alt="send" className="w-6 h-6" />
+            <img src={sendIcon} alt={t("send")} className="w-6 h-6" />
           ) : (
             <svg
               width="24"
@@ -398,6 +402,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
 };
 
 const TeamChats: React.FC = () => {
+  const { t } = useTranslation();
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState("All");
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
@@ -413,9 +418,9 @@ const TeamChats: React.FC = () => {
     (state: RootState) => state.chat
   );
 
-  const token = localStorage.getItem("token");
-
   const authUser = useSelector((state: RootState) => state.auth.user);
+  const reduxToken = useSelector((state: RootState) => state.auth.token);
+  const token = reduxToken || getStoredAuthToken();
   const myUserIds = useMemo(
     () =>
       [
@@ -535,13 +540,13 @@ const TeamChats: React.FC = () => {
               <input
                 type="text"
                 className="w-full rounded-lg bg-[#FAFAFA] pl-10 pr-6 py-3 text-sm text-[#666668] focus:outline-none border border-gray-100"
-                placeholder="Search Team"
+                placeholder={t("Search Team")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
               <img
                 src={searchIcon}
-                alt="search"
+                alt={t("search")}
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-[#BDBDBD] w-4 h-4 opacity-50"
               />
             </div>
@@ -561,7 +566,7 @@ const TeamChats: React.FC = () => {
                   handleBack();
                 }}
               >
-                {role}
+                {t(role)}
               </button>
             ))}
           </div>
@@ -569,18 +574,19 @@ const TeamChats: React.FC = () => {
           <div className="flex-1 overflow-y-auto min-h-0 h-full flex flex-col px-2 md:px-0">
             {!token ? (
               <div className="text-center py-10 text-red-500">
-                Your session has expired. Please log in again.
+
+                {t("Your session has expired. Please log in again.")}
               </div>
             ) : loadingList ? (
-              <div className="text-center py-10 text-gray-500">Loading conversations...</div>
+              <div className="text-center py-10 text-gray-500">{t("Loading conversations...")}</div>
             ) : error ? (
               <div className="text-center py-10 text-red-500">
-                {error.toLowerCase().includes("token") || error.toLowerCase().includes("access denied")
-                  ? "Your session has expired. Please log in again."
+                {isSessionExpiredMessage(error)
+                  ? t("Your session has expired. Please log in again.")
                   : error}
               </div>
             ) : chatList.length === 0 ? (
-              <div className="text-center py-10 text-gray-500">No conversations found.</div>
+              <div className="text-center py-10 text-gray-500">{t("No conversations found.")}</div>
             ) : (
               chatList.map((chat) => (
                 <ChatTile
@@ -602,9 +608,11 @@ const TeamChats: React.FC = () => {
           {!selectedChat ? (
             <div className="flex items-center justify-center h-full text-center text-lg text-[#2C2C2E]">
               <div className="text-gray-400">
-                Send and Receive message without any interruption
+
+                {t("Send and Receive message without any interruption")}
                 <br />
-                Message your team for any assistance or help required
+
+                {t("Message your team for any assistance or help required")}
               </div>
             </div>
           ) : (

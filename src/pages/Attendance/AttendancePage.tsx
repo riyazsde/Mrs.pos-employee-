@@ -1,5 +1,6 @@
 import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next'; // ✅ Added i18n
+import i18n from '@/i18n';
 import toast from 'react-hot-toast';
 import {
   useGetAttendanceDashboardQuery,
@@ -43,10 +44,10 @@ const ChevronRightIcon = () => (
 );
 
 const fmtTime = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--';
+  iso ? new Date(iso).toLocaleTimeString(i18n.resolvedLanguage || 'en', { hour: '2-digit', minute: '2-digit' }) : '--:--';
 
 const fmtDate = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '--';
+  iso ? new Date(iso).toLocaleDateString(i18n.resolvedLanguage || 'en', { day: '2-digit', month: 'short', year: 'numeric' }) : '--';
 
 const PAGE_SIZE = 8; // rows per page
 
@@ -516,7 +517,7 @@ const [cancellingId, setCancellingId] = useState<number | null>(null);
             <ClockIcon />
           </div>
           <p className="text-gray-600 text-xs font-medium">
-            {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}
+            {new Date().toLocaleDateString(i18n.resolvedLanguage || 'en', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}
           </p>
           <p className="text-lg font-bold text-gray-900 mb-6 mt-0.5">
             {new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -694,7 +695,7 @@ const [cancellingId, setCancellingId] = useState<number | null>(null);
                         <div className="text-[#40DE53] mb-2"><FileIcon /></div>
                         <p className="text-sm font-medium text-gray-800 break-all px-2">{selectedFile.name}</p>
                         <p className="text-xs text-gray-500 mt-1">
-                          {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
+                          {(selectedFile.size / 1024 / 1024).toFixed(2)}  {t("MB")}
                         </p>
                         <button
                           onClick={() => {
@@ -750,11 +751,11 @@ const [cancellingId, setCancellingId] = useState<number | null>(null);
                   <div className="flex items-center gap-3 border border-gray-200 rounded-xl p-3 mb-4">
                     <img
                       src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?ixlib=rb-1.2.1&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80"
-                      alt="Manager"
+                      alt={t("Manager")}
                       className="w-10 h-10 rounded-full object-cover"
                     />
                     <div>
-                      <p className="text-[13px] font-semibold">Michael Brown</p>
+                      <p className="text-[13px] font-semibold">{t("Michael Brown")}</p>
                       <p className="text-[11px] text-gray-500">{t('Restaurant Manager')}</p>
                     </div>
                   </div>
@@ -1006,7 +1007,7 @@ const [cancellingId, setCancellingId] = useState<number | null>(null);
                   value={contactForm.name}
                   onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
                   className="w-full border border-gray-300 rounded-lg p-2.5 text-sm outline-none focus:border-[#d9467b]"
-                  placeholder="John Doe"
+                  placeholder={t("John Doe")}
                 />
               </div>
               <div>

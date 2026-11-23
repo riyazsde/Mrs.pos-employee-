@@ -217,15 +217,15 @@ const LoginPage: React.FC = () => {
         setOtp('');
         setStep('otp');
 
-        toast.success(result.message || 'OTP sent to your email', {
+        toast.success(result.message || t('OTP sent to your email'), {
           duration: 4000,
         });
       } else {
-        toast.error('Unexpected response from server.', { duration: 4000 });
+        toast.error(t("Unexpected response from server."), { duration: 4000 });
       }
     } catch (err: any) {
       console.error('Login error:', err?.status, err?.data, err);
-      toast.error(extractErrorMessage(err, 'Login failed. Please try again.'), {
+      toast.error(extractErrorMessage(err, t('Login failed. Please try again.')), {
         duration: 5000,
       });
     } finally {
@@ -237,7 +237,7 @@ const LoginPage: React.FC = () => {
     event.preventDefault();
 
     if (otp.length !== OTP_LENGTH) {
-      toast.error(`Please enter the ${OTP_LENGTH}-digit OTP.`, {
+      toast.error(t('Please enter the {{length}}-digit OTP.', { length: OTP_LENGTH }), {
         duration: 4000,
       });
       return;
@@ -271,7 +271,7 @@ const LoginPage: React.FC = () => {
         storage.setItem('rememberMe', String(rememberMe));
       } else {
         console.warn('No token found in OTP verify response:', result);
-        toast.error('Login succeeded but no token was returned.', {
+        toast.error(t("Login succeeded but no token was returned."), {
           duration: 5000,
         });
         return;
@@ -281,7 +281,7 @@ const LoginPage: React.FC = () => {
     } catch (err: any) {
       console.error('OTP verify error:', err?.status, err?.data, err);
       toast.error(
-        extractErrorMessage(err, 'Invalid or expired OTP. Please try again.'),
+        extractErrorMessage(err, t('Invalid or expired OTP. Please try again.')),
         { duration: 5000 },
       );
     } finally {
@@ -289,7 +289,7 @@ const LoginPage: React.FC = () => {
     }
 
     if (succeeded) {
-      toast.success('Login successful!', { duration: 4000 });
+      toast.success(t("Login successful!"), { duration: 4000 });
       navigate('/');
     }
   };
@@ -297,7 +297,7 @@ const LoginPage: React.FC = () => {
   const handleResendOtp = async () => {
     if (resendLoading || expiresIn > 0) return;
     if (!challengeId) {
-      toast.error('Session expired. Please log in again.', { duration: 4000 });
+      toast.error(t("Session expired. Please log in again."), { duration: 4000 });
       backToCredentials();
       return;
     }
@@ -318,12 +318,12 @@ const LoginPage: React.FC = () => {
       }
       setOtp('');
 
-      toast.success(result.message || 'OTP resent successfully!', {
+      toast.success(result.message || t('OTP resent successfully!'), {
         duration: 4000,
       });
     } catch (err: any) {
       console.error('Resend OTP error:', err?.status, err?.data, err);
-      toast.error(extractErrorMessage(err, 'Failed to resend OTP.'), {
+      toast.error(extractErrorMessage(err, t('Failed to resend OTP.')), {
         duration: 5000,
       });
     } finally {
@@ -336,9 +336,9 @@ const LoginPage: React.FC = () => {
   ) => {
     setIsLoading(true);
     try {
-      toast.success(`${provider} login successful!`, { duration: 4000 });
+      toast.success(t('{{provider}} login successful!', { provider }), { duration: 4000 });
     } catch {
-      toast.error(`An error occurred during ${provider} login.`, {
+      toast.error(t('An error occurred during {{provider}} login.', { provider }), {
         duration: 4000,
       });
     } finally {
@@ -366,9 +366,9 @@ const LoginPage: React.FC = () => {
       } p-4 lg:p-0`}
     >
       <div className="relative flex w-full max-w-sm flex-col rounded-3xl bg-white p-6 shadow-2xl overflow-visible lg:min-h-screen lg:max-w-none lg:flex-row lg:p-0 lg:shadow-none lg:rounded-none">
-        
+
         {/* Pass language logic to LeftPanel */}
-        <LeftPanel 
+        <LeftPanel
           langRef={langRef}
           langOpen={langOpen}
           setLangOpen={setLangOpen}
@@ -380,7 +380,7 @@ const LoginPage: React.FC = () => {
 
         {/* Right column */}
         <div className="relative z-10 w-full lg:w-2/5 lg:p-10 xl:px-20 flex flex-col justify-center lg:justify-start">
-          
+
           {/* Top bar with Logo */}
           <div className="flex items-center justify-between gap-3 mb-6">
             <h2 className="text-xl lg:text-2xl font-bold whitespace-nowrap">
@@ -389,7 +389,7 @@ const LoginPage: React.FC = () => {
 
             <img
               src={TriaxxLogoImg}
-              alt="TRIAXX Logo"
+              alt={t("TRIAXX Logo")}
               className="w-40 h-auto shrink-0 object-contain"
             />
           </div>
@@ -614,7 +614,7 @@ const LoginPage: React.FC = () => {
                 >
                   <img
                     src={FacebookIconImg}
-                    alt="Facebook"
+                    alt={t("Facebook")}
                     className="w-5 h-5"
                   />
                 </button>
@@ -623,14 +623,14 @@ const LoginPage: React.FC = () => {
                   onClick={() => handleSocialLogin('google')}
                   className="w-full flex items-center justify-center py-4 border border-[#515DEF] rounded-lg shadow-sm bg-white hover:bg-gray-50"
                 >
-                  <img src={GoogleIconImg} alt="Google" className="w-5 h-5" />
+                  <img src={GoogleIconImg} alt={t("Google")} className="w-5 h-5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => handleSocialLogin('apple')}
                   className="w-full flex items-center justify-center py-4 border border-[#515DEF] rounded-lg shadow-sm bg-white hover:bg-gray-50"
                 >
-                  <img src={AppleIconImg} alt="Apple" className="w-5 h-5" />
+                  <img src={AppleIconImg} alt={t("Apple")} className="w-5 h-5" />
                 </button>
               </div>
             </>

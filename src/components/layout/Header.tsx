@@ -272,7 +272,7 @@ const Header: React.FC = () => {
         role="search"
         className="flex h-11 w-full max-w-md items-center gap-3 rounded-full border border-slate-200 bg-white px-3 shadow-sm transition focus-within:border-fuchsia-300 focus-within:ring-4 focus-within:ring-fuchsia-100"
       >
-        <button type="button" aria-label="Toggle sidebar" className="flex-shrink-0 rounded-full p-1.5 transition hover:bg-slate-100">
+        <button type="button" aria-label={t("Toggle sidebar")} className="flex-shrink-0 rounded-full p-1.5 transition hover:bg-slate-100">
           <img src={HamburgerIcon} alt="" aria-hidden="true" className="h-5 w-5" />
         </button>
 
@@ -287,12 +287,12 @@ const Header: React.FC = () => {
         />
 
         {query && (
-          <button type="button" onClick={clearSearch} aria-label="Clear search" className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700">
+          <button type="button" onClick={clearSearch} aria-label={t("Clear search")} className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700">
             <span aria-hidden="true">×</span>
           </button>
         )}
 
-        <button type="submit" aria-label="Search menu items" className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#6a1b9a] to-[#c02670] transition hover:brightness-110">
+        <button type="submit" aria-label={t("Search menu items")} className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#6a1b9a] to-[#c02670] transition hover:brightness-110">
           <img src={SearchIcon} alt="" aria-hidden="true" className="h-4 w-4 brightness-0 invert" />
         </button>
       </form>
@@ -423,7 +423,7 @@ const Header: React.FC = () => {
             className={`flex items-center gap-3 pl-2 pr-4 py-2 rounded-full bg-[linear-gradient(180deg,rgba(106,27,154,0.1)_0%,rgba(211,47,47,0.1)_100%)] cursor-pointer hover:opacity-90 ${isProfileWalkthroughStep ? 'profile-btn' : ''}`}
           >
             {displayAvatar ? (
-              <img src={displayAvatar} alt="avatar" className="h-8 w-8 rounded-full bg-white p-1 object-cover" />
+              <img src={displayAvatar} alt={t("avatar")} className="h-8 w-8 rounded-full bg-white p-1 object-cover" />
             ) : (
               <span className="h-8 w-8 rounded-full bg-white flex items-center justify-center text-xs font-bold text-purple-700" aria-hidden="true">
                 {avatarInitial}

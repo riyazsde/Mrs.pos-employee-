@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { useTranslation } from 'react-i18next'; 
-import { 
-  useGetDashboardStatsQuery, 
-  useGetRestaurantDashboardQuery 
+import { useTranslation } from 'react-i18next';
+import {
+  useGetDashboardStatsQuery,
+  useGetRestaurantDashboardQuery
 } from '../../api/apiSlice';
 import Loader from '@/components/Loader';
 
@@ -50,9 +50,20 @@ const Sale = () => {
   const totalSales = isThisWeek && weeklyData ? weeklyData.TotalSales : stats.TotalSales;
   const totalOrders = isThisWeek && weeklyData ? weeklyData.TotalOrders : stats.TotalOrders;
   const totalSalesStr = totalSales.toLocaleString(undefined, { minimumFractionDigits: 2 });
-  const allTimeSalesStr = stats.TotalSales.toLocaleString(undefined, { minimumFractionDigits: 2 });
   const periodLabel = isThisWeek ? t('This Week') : t('All Time');
   const dateRange = weeklyData?.dateRange;
+  const getCurrentWeekRange = () => {
+    const today = new Date();
+    const start = new Date(today);
+    const day = start.getDay();
+    const daysSinceMonday = (day + 6) % 7;
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - daysSinceMonday);
+    const end = new Date(start);
+    end.setDate(end.getDate() + 6);
+    end.setHours(23, 59, 59, 999);
+    return { start: start.toISOString(), end: end.toISOString() };
+  };
   const formatRangeDate = (value: string) => {
     const datePart = value.slice(0, 10);
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datePart);
@@ -67,33 +78,47 @@ const Sale = () => {
           day: 'numeric',
         });
   };
+  const effectiveWeeklyRange = dateRange?.start && dateRange?.end
+    ? dateRange
+    : getCurrentWeekRange();
   const displayedRange =
-    isThisWeek && dateRange?.start && dateRange?.end
-      ? `${formatRangeDate(dateRange.start)} – ${formatRangeDate(dateRange.end)}`
-      : isThisWeek
-        ? t('Date range unavailable.')
-        : t('All Time');
+    isThisWeek
+      ? `${formatRangeDate(effectiveWeeklyRange.start)} – ${formatRangeDate(effectiveWeeklyRange.end)}`
+      : t('All Time');
+
+  const selectedPeriodNewCustomers =
+    isThisWeek && weeklyData?.NewCustomers != null
+      ? weeklyData.NewCustomers
+      : stats.NewCustomers;
+  const selectedPeriodRepeatCustomers =
+    isThisWeek && weeklyData?.RepeatCustomers != null
+      ? weeklyData.RepeatCustomers
+      : stats.RepeatCustomers;
+  const selectedPeriodSales =
+    isThisWeek ? totalSales : stats.TotalSales;
+  const selectedPeriodSalesStr =
+    selectedPeriodSales.toLocaleString(undefined, { minimumFractionDigits: 2 });
 
   // The selected period's dashboard response contains period-specific top sellers.
   const topSellers = isThisWeek
     ? weeklyData?.TopSellers || []
     : stats.TopSellers || [];
-  
+
   // Calculate total items sold by summing up the quantities from top sellers
   const totalItemsSold = topSellers.reduce((acc: number, item: any) => acc + (item.total_quantity_sold || 0), 0);
 
   // Calculate Average Order Value (Total Sales / Total Orders)
   const avgOrderValue = totalOrders > 0 ? (totalSales / totalOrders).toFixed(2) : '0.00';
 
- 
+
   const feedback = { lovedIt: 0, good: 0, average: 0, bad: 0, worst: 0 };
   const totalFeedback = 0;
-  const avgRating = '0.0'; 
+  const avgRating = '0.0';
 
   return (
     <div className="min-h-screen bg-gray-50 p-6 font-sans text-gray-900">
       <div className="max-w-6xl mx-auto space-y-6">
-        
+
         {/* --- Header --- */}
         <h1 className="text-2xl font-bold tracking-tight">{t('Sales Performance')}</h1>
 
@@ -101,7 +126,7 @@ const Sale = () => {
         <div className="bg-[#fdf2f8] rounded-2xl p-6 shadow-sm border border-pink-100">
           <div className="flex justify-between items-start mb-6">
             <div>
-              <h2 className="text-3xl font-extrabold text-[#6b21a8] mb-1">{totalSalesStr} XOF</h2>
+              <h2 className="text-3xl font-extrabold text-[#6b21a8] mb-1">{totalSalesStr}  {t("XOF")}</h2>
               <p className="text-gray-500 font-medium">
                 {periodLabel}
                 {isThisWeek && (
@@ -127,7 +152,7 @@ const Sale = () => {
               </select>
             </label>
           </div>
-          
+
           <div className="flex flex-wrap items-center gap-x-12 gap-y-4 text-sm font-medium">
             <div className="flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-green-500"></span>
@@ -151,12 +176,12 @@ const Sale = () => {
 
         {/* --- Middle Section: Productivity & Reviews --- */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          
+
           {/* Productivity Cards Container */}
           <div className="lg:col-span-2 space-y-4">
             <h3 className="font-bold text-lg">{t('Productivity')}</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              
+
               {/* Card 1: Orders Taken */}
               <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm relative overflow-hidden">
                 <h4 className="font-semibold text-sm mb-4">{t('Orders Taken')}</h4>
@@ -187,7 +212,7 @@ const Sale = () => {
               <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm relative overflow-hidden">
                 <h4 className="font-semibold text-sm mb-4">{t('Average Order Value')}</h4>
                 <div className="flex items-end gap-1 mb-4">
-                  <span className="text-3xl font-bold tracking-tight">{avgOrderValue} XOF</span>
+                  <span className="text-3xl font-bold tracking-tight">{avgOrderValue}  {t("XOF")}</span>
                 </div>
                 <p className="text-xs text-purple-500 font-medium underline decoration-purple-200">{t('Avg Check Amounts')}</p>
                 <div className="absolute bottom-0 left-0 right-0 h-1 flex">
@@ -226,26 +251,26 @@ const Sale = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
             <h4 className="font-semibold mb-2">{t('Total Sales')}</h4>
-            <p className="text-3xl font-bold mb-1">{allTimeSalesStr} XOF</p>
-            <p className="text-xs text-green-500">{t('All Time Total')}</p>
+            <p className="text-3xl font-bold mb-1">{selectedPeriodSalesStr}  {t("XOF")}</p>
+            <p className="text-xs text-green-500">{periodLabel} · {displayedRange}</p>
           </div>
-          
+
           <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
             <h4 className="font-semibold mb-2">{t('New Customers')}</h4>
-            <p className="text-3xl font-bold mb-1">{stats.NewCustomers}</p>
-            <p className="text-xs text-purple-500">{t('All Time Total')}</p>
+            <p className="text-3xl font-bold mb-1">{selectedPeriodNewCustomers}</p>
+            <p className="text-xs text-purple-500">{periodLabel} · {displayedRange}</p>
           </div>
-          
+
           <div className="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
             <h4 className="font-semibold mb-2">{t('Repeat Customers')}</h4>
-            <p className="text-3xl font-bold mb-1">{stats.RepeatCustomers}</p>
-            <p className="text-xs text-orange-500">{t('All Time Total')}</p>
+            <p className="text-3xl font-bold mb-1">{selectedPeriodRepeatCustomers}</p>
+            <p className="text-xs text-orange-500">{periodLabel} · {displayedRange}</p>
           </div>
         </div>
 
         {/* --- Bottom Section: Lists --- */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          
+
           {/* Top Items */}
           <div>
             <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4">{t('Top Items Sold')}</h3>

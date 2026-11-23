@@ -235,6 +235,8 @@ export interface Table {
   "Seating-Persons_Count": number;
   table_status: string;
   dynamic_status?: string;
+  reservation_view_status?: string;
+  available?: boolean;
   has_active_order?: boolean;
   has_active_reservation?: boolean;
   Floor?: { Floor_id: number; Floor_Name: string } | null;

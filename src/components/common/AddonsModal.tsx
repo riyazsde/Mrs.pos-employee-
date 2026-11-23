@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from "react";
 import type { OrderItem } from "@/types/order";
+import { useTranslation } from 'react-i18next';
+import { useGetAllItemAddonsQuery } from "@/redux/api/quickOrderSlice";
 
 interface AddonsModalProps {
   open: boolean;
@@ -9,21 +11,14 @@ interface AddonsModalProps {
   tableId?: string;
   onClose: () => void;
   onSave: (data: {
-    addons: string[];
+    addons: { id: number; name: string; price: number }[];
     note: string;
     size: string;
     variantId?: number;
   }) => void;
 }
 
-const dummyAddons = [
-  { label: "No Ice", price: 0 },
-  { label: "Less Sugar", price: 0 },
-  { label: "No Sugar", price: 0 },
-  { label: "Extra Cream", price: 20 },
-  { label: "Extra Toppings", price: 20 },
-  { label: "Extra Thick", price: 20 },
-];
+const freeModifiers = ["No Ice", "Less Sugar", "No Sugar"];
 
 const AddonsModal: React.FC<AddonsModalProps> = ({
   open,
@@ -34,18 +29,37 @@ const AddonsModal: React.FC<AddonsModalProps> = ({
   onClose,
   onSave,
 }) => {
-  const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
+  const { t } = useTranslation();
+  const { data: addonsResponse, isLoading: isLoadingAddons, isError: addonsError, refetch } =
+    useGetAllItemAddonsQuery(undefined, { skip: !open });
+  const [selectedAddonId, setSelectedAddonId] = useState<number | null>(null);
+  const [selectedFreeModifiers, setSelectedFreeModifiers] = useState<string[]>([]);
   const [note, setNote] = useState("");
 
   useEffect(() => {
     if (open) {
-      setSelectedAddons([]);
+      setSelectedAddonId(null);
+      setSelectedFreeModifiers([]);
       setNote("");
     }
   }, [open, item]);
 
-  const noPriceAddons = dummyAddons.filter((a) => a.price === 0);
-  const withPriceAddons = dummyAddons.filter((a) => a.price > 0);
+  const rawAddons = Array.isArray(addonsResponse?.data) ? addonsResponse.data : [];
+  const configuredAddons = rawAddons.flatMap((addon) => {
+    const id = Number(addon.item_Addons_id);
+    const price = Number(addon.prices);
+    const name = typeof addon.Addons === "string" ? addon.Addons.trim() : "";
+    return Number.isSafeInteger(id) && id > 0 && Number.isFinite(price) && price >= 0 && name
+      ? [{ id, name, price }]
+      : [];
+  });
+  const hasInvalidAddons = configuredAddons.length !== rawAddons.length;
+  const selectedAddon = configuredAddons.find((addon) => addon.id === selectedAddonId);
+  const isSaveDisabled = isLoadingAddons || addonsError || !item;
+  const combinedNote = [
+    selectedFreeModifiers.join(", "),
+    note.trim(),
+  ].filter(Boolean).join("; ");
 
   return (
     <div
@@ -66,67 +80,78 @@ const AddonsModal: React.FC<AddonsModalProps> = ({
                 "linear-gradient(180deg, rgba(106, 27, 154, 0.5) 0%, rgba(211, 47, 47, 0.5) 100%)",
             }}
           >
-            <div className="text-2xl font-bold">Addons</div>
+            <div className="text-2xl font-bold">{t("Addons")}</div>
             <div className="flex justify-between">
-              <div className="text-sm font-semibold">Draft</div>
+              <div className="text-sm font-semibold">{t("Draft")}</div>
               <div className="text-sm font-semibold text-[#3A3A3C]">
-                Table - {tableId || "--"} · Size {selectedSize}
+
+                {t("Table -")} {tableId || "--"}  {t("· Size")} {selectedSize}
               </div>
             </div>
           </div>
           <div className="p-8 pt-6 pb-0">
-            <div className="font-bold text-lg text-left mb-6">Addons</div>
+            <div className="font-bold text-lg text-left mb-6">{t("Addons")}</div>
             <div className="flex flex-row gap-6 mb-4">
-              {noPriceAddons.map((addon) => (
+              {freeModifiers.map((modifier) => (
                 <label
-                  key={addon.label}
+                  key={modifier}
                   className="flex items-center gap-2 cursor-pointer text-base font-normal"
                 >
                   <input
                     type="checkbox"
-                    checked={selectedAddons.includes(addon.label)}
+                    checked={selectedFreeModifiers.includes(modifier)}
                     onChange={() =>
-                      setSelectedAddons((prev) =>
-                        prev.includes(addon.label)
-                          ? prev.filter((a) => a !== addon.label)
-                          : [...prev, addon.label]
+                      setSelectedFreeModifiers((prev) =>
+                        prev.includes(modifier)
+                          ? prev.filter((selected) => selected !== modifier)
+                          : [...prev, modifier]
                       )
                     }
                     className="accent-[#6A1B9A] w-4 h-4"
                   />
-                  <span>{addon.label}</span>
+                  <span>{t(modifier)}</span>
                 </label>
               ))}
             </div>
             <div className="flex flex-col gap-2 mb-8">
-              {withPriceAddons.map((addon) => (
+              {isLoadingAddons && <p className="text-sm text-gray-500">{t("Loading add-ons…")}</p>}
+              {addonsError && (
+                <div className="text-sm text-red-600">
+                  <p>{t("Could not load add-ons.")}</p>
+                  <button type="button" className="underline" onClick={() => void refetch()}>
+                    {t("Retry")}
+                  </button>
+                </div>
+              )}
+              {hasInvalidAddons && (
+                <p className="text-sm text-red-600">{t("Some add-ons have invalid configuration and were omitted.")}</p>
+              )}
+              {!isLoadingAddons && !addonsError && configuredAddons.length === 0 && (
+                <p className="text-sm text-gray-500">{t("No paid add-ons are configured.")}</p>
+              )}
+              {configuredAddons.map((addon) => (
                 <label
-                  key={addon.label}
+                  key={addon.id}
                   className="flex items-center gap-2 cursor-pointer text-base font-normal"
                 >
                   <input
-                    type="checkbox"
-                    checked={selectedAddons.includes(addon.label)}
-                    onChange={() =>
-                      setSelectedAddons((prev) =>
-                        prev.includes(addon.label)
-                          ? prev.filter((a) => a !== addon.label)
-                          : [...prev, addon.label]
-                      )
-                    }
+                    type="radio"
+                    name="configured-addon"
+                    checked={selectedAddonId === addon.id}
+                    onChange={() => setSelectedAddonId(addon.id)}
                     className="accent-[#6A1B9A] w-4 h-4"
                   />
-                  <span>{addon.label}</span>
-                  <span className="text-xs text-[#8E8E93] font-normal">(Extra {addon.price} XOF)</span>
+                  <span>{t(addon.name)}</span>
+                  <span className="text-xs text-[#8E8E93] font-normal">{t("(Extra")} {addon.price}  {t("XOF)")}</span>
                 </label>
               ))}
             </div>
             <div className="mb-8">
-              <div className="font-bold mb-2 text-left">Note</div>
+              <div className="font-bold mb-2 text-left">{t("Note")}</div>
               <textarea
                 className="w-full rounded-xl p-4 text-base font-normal focus:outline-none resize-none min-h-[56px] bg-[linear-gradient(180deg,rgba(106,27,154,0.1)_0%,rgba(211,47,47,0.1)_100%)] placeholder:text-[#00000099]"
                 rows={2}
-                placeholder="Enter Notes here....."
+                placeholder={t("Enter Notes here.....")}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
               />
@@ -136,17 +161,19 @@ const AddonsModal: React.FC<AddonsModalProps> = ({
           <div className="px-8 pb-8 pt-2 bg-white">
             <button
               className="w-full py-3 rounded-xl text-lg font-semibold text-white bg-gradient-to-b from-[#6A1B9A] to-[#D32F2F] shadow-md hover:opacity-90 transition-all"
+              disabled={isSaveDisabled}
               onClick={() => {
                 onSave({
-                  addons: selectedAddons,
-                  note,
+                  addons: selectedAddon ? [selectedAddon] : [],
+                  note: combinedNote,
                   size: selectedSize,
                   ...(selectedVariantId != null ? { variantId: selectedVariantId } : {}),
                 });
                 onClose();
               }}
             >
-              Save
+
+              {t("Save")}
             </button>
           </div>
         </div>

@@ -7,6 +7,7 @@ import table4 from "@/assets/table/table4.svg";
 import table8 from "@/assets/table/table8.svg";
 import tableIcon from "@/assets/navbar/table_icon.svg";
 import { TableIcon } from "@/icons/TableIcon";
+import { useTranslation } from 'react-i18next';
 
 // ---------------- Types ----------------
 interface ApiTableRow {
@@ -91,6 +92,7 @@ function TableSlot({
   table: ApiTableRow;
   onDrop: (capacity: number) => void;
 }) {
+  const { t } = useTranslation();
   const [{ isOver, canDrop }, drop] = useDrop<
     { capacity: number },
     void,
@@ -129,7 +131,8 @@ function TableSlot({
       {isOver && canDrop && (
         <div className="absolute inset-0 bg-[#8E24AA]/10 rounded-2xl flex items-center justify-center z-10">
           <span className="text-[#8E24AA] font-bold text-xs bg-white px-2 py-1 rounded-full shadow-sm">
-            Drop to resize
+
+            {t("Drop to resize")}
           </span>
         </div>
       )}
@@ -199,6 +202,7 @@ const EditFloorPlan: React.FC<EditFloorPlanProps> = ({
   onSaved,
   onCancel,
 }) => {
+  const { t: translate } = useTranslation();
   const [rows, setRows] = useState<ApiTableRow[]>(tables);
   const [saveLayout, { isLoading: saving }] = useSaveFloorLayoutMutation();
   const [error, setError] = useState<string | null>(null);
@@ -216,7 +220,7 @@ const EditFloorPlan: React.FC<EditFloorPlanProps> = ({
 
   const handleSave = async () => {
     if (!floorId) {
-      toast.error("No floor selected.");
+      toast.error(translate("No floor selected."));
       return;
     }
     setError(null);
@@ -252,10 +256,10 @@ const EditFloorPlan: React.FC<EditFloorPlanProps> = ({
       );
     }
 
-    const tId = toast.loading("Saving floor plan…");
+    const tId = toast.loading(translate("Saving floor plan…"));
     try {
       await saveLayout({ floorId, tables: payload }).unwrap();
-      toast.success("Floor plan saved", { id: tId });
+      toast.success(translate("Floor plan saved"), { id: tId });
       onSaved?.();
     } catch (e: any) {
       console.error("Save failed", e);
@@ -308,11 +312,11 @@ const EditFloorPlan: React.FC<EditFloorPlanProps> = ({
                 <div className="flex items-center justify-center w-full mb-1 gap-1">
                   <img
                     src={tableIcon}
-                    alt="table icon"
+                    alt={translate("table icon")}
                     className="w-5 h-5 opacity-70"
                   />
                   <span className="font-semibold text-sm text-gray-700">
-                    {type.capacity} Seater
+                    {type.capacity}  {translate("Seater")}
                   </span>
                 </div>
                 <DraggableTableType capacity={type.capacity} img={type.img} />
@@ -327,7 +331,8 @@ const EditFloorPlan: React.FC<EditFloorPlanProps> = ({
                 disabled={saving}
                 className="px-4 py-2.5 rounded-xl bg-gray-100 text-gray-700 font-semibold text-sm hover:bg-gray-200 disabled:opacity-50"
               >
-                Cancel
+
+                {translate("Cancel")}
               </button>
             )}
             <button
@@ -335,7 +340,7 @@ const EditFloorPlan: React.FC<EditFloorPlanProps> = ({
               disabled={saving || !floorId}
               className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#8E24AA] to-[#E53935] text-white font-semibold shadow-md hover:opacity-90 text-sm md:text-base whitespace-nowrap transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {saving ? "Saving..." : "Save Changes"}
+              {saving ? translate("Saving...") : translate("Save Changes")}
             </button>
           </div>
         </div>

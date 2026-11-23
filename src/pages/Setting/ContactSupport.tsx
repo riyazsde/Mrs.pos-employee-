@@ -9,10 +9,10 @@ import { profileTrainingSteps } from "@/walkthrough/steps";
 
 const ContactSupport: React.FC = () => {
   const { t } = useTranslation(); // ✅ Added i18n hook
-  
+
   const navigate = useNavigate();
   const { settingsHighlight, setSettingsHighlight, startTraining } = useWalkthroughStore();
-  
+
   // ✅ Moved inside component so it translates properly
   const FALLBACK_FAQ_DATA = [
     {
@@ -72,14 +72,15 @@ const ContactSupport: React.FC = () => {
               <div className="text-sm text-black/80 mb-2">
                 {t('Facing any issues, Custom Feature, New App Development, New Project, connect with us we will respond in 24 hrs.')}
                 <br />
-                <span className="font-bold">{t('Mail')}: hi@uiflow.in</span>
+                <span className="font-bold">{t('Mail')}{t(": hi@uiflow.in")}</span>
               </div>
             </div>
           </div>
           <div className="flex items-center">
             <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-t from-[#D32F2F] to-[#6A1B9A] text-white font-semibold text-base shadow">
-              <img src={mailIcon} alt="mail" className="w-6 h-6" />
-              hi@uiflow.in
+              <img src={mailIcon} alt={t("mail")} className="w-6 h-6" />
+
+              {t("hi@uiflow.in")}
             </div>
           </div>
         </div>

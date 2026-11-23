@@ -1,8 +1,19 @@
 type OrderRecord = {
   CreateAt?: unknown;
+  UpdatedAt?: unknown;
   created_at?: unknown;
   createdAt?: unknown;
   Dining_Option?: unknown;
+  DiningOption?: unknown;
+  dining_option?: unknown;
+  diningOption?: unknown;
+  fulfillmentType?: unknown;
+  Fulfillment_Type?: unknown;
+  FulfillmentType?: unknown;
+  service_type?: unknown;
+  serviceType?: unknown;
+  order_mode?: unknown;
+  orderMode?: unknown;
   orderType?: unknown;
   order_type?: unknown;
   fulfillment_type?: unknown;
@@ -62,9 +73,13 @@ export const isOrderPaid = (order: OrderRecord): boolean => {
 };
 
 export const getOrderCreatedAt = (
-  order: Pick<OrderRecord, 'CreateAt' | 'created_at' | 'createdAt'>,
+  order: Pick<OrderRecord, 'CreateAt' | 'UpdatedAt' | 'created_at' | 'createdAt'>,
 ): Date | null => {
-  const timestamp = order.CreateAt ?? order.created_at ?? order.createdAt;
+  const timestamp =
+    order.CreateAt ??
+    order.created_at ??
+    order.createdAt ??
+    order.UpdatedAt;
   if (typeof timestamp !== 'string' && !(timestamp instanceof Date)) return null;
   const createdAt = timestamp instanceof Date ? timestamp : new Date(timestamp);
   return Number.isFinite(createdAt.getTime()) ? createdAt : null;
@@ -258,24 +273,58 @@ export const formatOrderMoney = (amount: number, locale?: string): string =>
 
 export const getOrderFulfillmentType = (order: {
   Dining_Option?: unknown;
+  DiningOption?: unknown;
+  dining_option?: unknown;
+  diningOption?: unknown;
+  fulfillmentType?: unknown;
+  Fulfillment_Type?: unknown;
+  FulfillmentType?: unknown;
+  service_type?: unknown;
+  serviceType?: unknown;
+  order_mode?: unknown;
+  orderMode?: unknown;
   orderType?: unknown;
   order_type?: unknown;
   fulfillment_type?: unknown;
 }): string => {
   const value = [
-    order.Dining_Option,
+    order.fulfillmentType,
+    order.Fulfillment_Type,
+    order.FulfillmentType,
     order.fulfillment_type,
-    order.order_type,
+    order.serviceType,
+    order.service_type,
+    order.orderMode,
+    order.order_mode,
     order.orderType,
+    order.order_type,
+    order.DiningOption,
+    order.diningOption,
+    order.dining_option,
+    order.Dining_Option,
   ].find((candidate): candidate is string =>
     typeof candidate === 'string' && candidate.trim().length > 0,
   );
   if (!value) return 'Fulfillment not specified';
 
   const normalized = value.trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
-  if (normalized === 'dine in') return 'Dine in';
-  if (normalized === 'takeaway' || normalized === 'take away') return 'Takeaway';
-  if (normalized === 'delivery') return 'Delivery';
+  if (['dine in', 'dinein', 'dining', 'dine', 'eat in', 'eat in restaurant'].includes(normalized)) {
+    return 'Dine in';
+  }
+  if ([
+    'takeaway',
+    'take away',
+    'takeout',
+    'take out',
+    'pickup',
+    'pick up',
+    'collection',
+  ].includes(normalized)) {
+    return 'Takeaway';
+  }
+  if (['delivery', 'deliver', 'home delivery', 'door delivery', 'courier'].includes(normalized)) {
+    return 'Delivery';
+  }
   return value.trim();
 };
 

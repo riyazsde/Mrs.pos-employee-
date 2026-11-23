@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import type { OrderItem } from "@/types/order";
 import backIcon from "@/assets/back.svg";
+import { useTranslation } from 'react-i18next';
 
 interface ItemDetailsModalProps {
   open: boolean;
@@ -19,6 +20,7 @@ const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
   onClose,
   onSelect,
 }) => {
+  const { t } = useTranslation();
   const [selectedSize, setSelectedSize] = useState("S");
   const [showFullDesc, setShowFullDesc] = useState(false);
 
@@ -52,11 +54,11 @@ const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
           <button
             className="absolute left-4 top-1/2 -translate-y-1/2 p-1"
             onClick={onClose}
-            aria-label="Back"
+            aria-label={t("Back")}
           >
-            <img src={backIcon} alt="Back" className="w-5 h-5" />
+            <img src={backIcon} alt={t("Back")} className="w-5 h-5" />
           </button>
-          <div className="text-xl font-bold text-center w-full">Item Details</div>
+          <div className="text-xl font-bold text-center w-full">{t("Item Details")}</div>
         </div>
         {/* Image */}
         <div className="px-6">
@@ -80,14 +82,15 @@ const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
                   className="text-primary-gradient cursor-pointer ml-1 text-sm font-normal"
                   onClick={() => setShowFullDesc(true)}
                 >
-                  Read More
+
+                  {t("Read More")}
                 </span>
               )}
             </div>
           )}
           {/* Size */}
           <div className="w-full mb-6">
-            <div className="font-semibold mb-2 text-left">Size</div>
+            <div className="font-semibold mb-2 text-left">{t("Size")}</div>
             <div className="flex gap-3 justify-start">
               {sizes.map((size) => (
                 <button
@@ -109,8 +112,8 @@ const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
         {/* Footer */}
         <div className="w-full flex items-center justify-between px-6 py-4 border-t border-gray-100 bg-white sticky bottom-0 z-20">
           <div className="flex flex-col items-start">
-            <span className="text-sm font-semibold mb-0.5">Price</span>
-            <span className="text-xl font-bold text-primary-gradient">{item.price} XOF</span>
+            <span className="text-sm font-semibold mb-0.5">{t("Price")}</span>
+            <span className="text-xl font-bold text-primary-gradient">{item.price}  {t("XOF")}</span>
           </div>
           <button
             className="px-10 py-2 rounded-xl text-white font-semibold bg-gradient-to-r from-[#6A1B9A] to-[#D32F2F] shadow hover:opacity-90 transition-all text-lg"
@@ -125,7 +128,8 @@ const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
               onClose();
             }}
           >
-            Add Item
+
+            {t("Add Item")}
           </button>
         </div>
       </div>

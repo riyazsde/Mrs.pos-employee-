@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface LogoutModalProps {
   isOpen: boolean;
@@ -13,6 +14,7 @@ const LogoutModal: React.FC<LogoutModalProps> = ({
   onConfirm,
   isLoading = false,
 }) => {
+  const { t } = useTranslation();
   const [savePassword, setSavePassword] = useState(false);
 
   useEffect(() => {
@@ -35,7 +37,8 @@ const LogoutModal: React.FC<LogoutModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         <h2 className="text-3xl font-bold mb-8 text-gray-800 text-center">
-          Would you like to Sign out?
+
+          {t("Would you like to Sign out?")}
         </h2>
 
         <div className="flex items-center justify-center mb-10">
@@ -55,7 +58,8 @@ const LogoutModal: React.FC<LogoutModalProps> = ({
             className="text-gray-600 select-none cursor-pointer text-lg"
             onClick={() => !isLoading && setSavePassword(!savePassword)}
           >
-            Do you want to save Password
+
+            {t("Do you want to save Password")}
           </span>
         </div>
 
@@ -65,14 +69,15 @@ const LogoutModal: React.FC<LogoutModalProps> = ({
             disabled={isLoading}
             className="px-12 py-3 font-semibold text-white bg-gradient-to-r from-[#6A1B9A] to-[#D32F2F] rounded-xl hover:opacity-90 transition-opacity disabled:opacity-70"
           >
-            No, Stay
+
+            {t("No, Stay")}
           </button>
           <button
             onClick={() => onConfirm(savePassword)}
             disabled={isLoading}
             className="px-12 py-3 font-semibold text-white bg-gradient-to-r from-[#6A1B9A] to-[#D32F2F] rounded-xl hover:opacity-90 transition-opacity disabled:opacity-70"
           >
-            {isLoading ? 'Signing out...' : 'Yes, Sign out'}
+            {isLoading ? t("Signing out...") : t("Yes, Sign out")}
           </button>
         </div>
       </div>

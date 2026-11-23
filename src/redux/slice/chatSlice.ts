@@ -5,6 +5,21 @@ import {
   sendMessage as sendMessageApi,
   type ApiConversation, type ApiMessage, type ConversationParams,
 } from "@/api/chatApi";
+import { isSessionExpiredMessage } from "@/utils/authToken";
+
+const getChatErrorMessage = (error: unknown, fallback: string): string => {
+  const candidate =
+    error && typeof error === 'object'
+      ? (
+          (error as any)?.response?.data?.message ??
+          (error as any)?.message
+        )
+      : error;
+  if (typeof candidate !== 'string') return fallback;
+  return isSessionExpiredMessage(candidate)
+    ? 'Your session has expired. Please log in again.'
+    : candidate || fallback;
+};
 
 interface ChatState {
   conversations: ApiConversation[];
@@ -31,7 +46,7 @@ export const fetchConversations = createAsyncThunk(
   async (params: ConversationParams | undefined, { rejectWithValue }) => {
     try { return await getConversations(params); }
     catch (e: any) {
-      return rejectWithValue(e?.response?.data?.message ?? e?.message ?? "Failed to load conversations");
+      return rejectWithValue(getChatErrorMessage(e, "Failed to load conversations"));
     }
   }
 );
@@ -47,7 +62,7 @@ export const fetchChatDetails = createAsyncThunk(
       return { conversation, messages };
     }
     catch (e: any) {
-      return rejectWithValue(e?.response?.data?.message ?? e?.message ?? "Failed to load chat");
+      return rejectWithValue(getChatErrorMessage(e, "Failed to load chat"));
     }
   }
 );
@@ -59,7 +74,7 @@ export const sendMessage = createAsyncThunk(
     { rejectWithValue }
   ) => {
     try { return await sendMessageApi(conversationId, text); }
-    catch (e: any) { return rejectWithValue(e?.response?.data?.message ?? "Failed to send message"); }
+    catch (e: any) { return rejectWithValue(getChatErrorMessage(e, "Failed to send message")); }
   }
 );
 

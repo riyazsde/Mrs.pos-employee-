@@ -8,6 +8,7 @@ import { useGetNotificationsQuery } from "@/redux/api/settingsApi";
 import Loader from "@/components/Loader";
 import toast from "react-hot-toast";
 import { useWalkthroughStore } from "@/store/walkthroughStore";
+import { useTranslation } from 'react-i18next';
 
 function formatTime(dateStr: string) {
   if (!dateStr) return "";
@@ -55,7 +56,7 @@ function groupNotifications(notifications: any[]) {
     if (!groups[group]) groups[group] = [];
     groups[group].push(notif);
   });
-  
+
   const order = [
     "Today",
     "Yesterday",
@@ -65,16 +66,17 @@ function groupNotifications(notifications: any[]) {
     "a week ago",
     "a month ago",
   ];
-  
+
   return order
     .filter((g) => groups[g])
     .map((g) => ({ group: g, notifications: groups[g] }));
 }
 
 const NotificationList: React.FC = () => {
+  const { t } = useTranslation();
   // 👈 Use RTK Query instead of Zustand
   const { data: response, isLoading, isError } = useGetNotificationsQuery({ limit: 50 });
-  
+
   const isMobile = useMediaQuery("(max-width: 640px)");
   const navigate = useNavigate();
   const { settingsHighlight, setSettingsHighlight } = useWalkthroughStore();
@@ -93,7 +95,7 @@ const NotificationList: React.FC = () => {
   // Handle API Error
   useEffect(() => {
     if (isError) {
-      toast.error("Failed to load notifications.");
+      toast.error(t("Failed to load notifications."));
     }
   }, [isError]);
 
@@ -105,7 +107,7 @@ const NotificationList: React.FC = () => {
 
   const notifications = response?.data || [];
 
-  // Since we don't have a backend endpoint to mark as read, 
+  // Since we don't have a backend endpoint to mark as read,
   // we can handle "isRead" locally if needed, or just omit it.
   const grouped = groupNotifications(notifications);
 
@@ -125,16 +127,17 @@ const NotificationList: React.FC = () => {
           <div className="flex items-center justify-between px-4 pt-6">
             <div className="flex gap-4">
               <button className="text-white text-2xl" onClick={onBack}>
-                <img src={backIcon} alt="back" />
+                <img src={backIcon} alt={t("back")} />
               </button>
               <span className="text-white text-2xl font-bold text-left">
-                Notifications
+
+                {t("Notifications")}
               </span>
             </div>
           </div>
         </div>
       ) : (
-        <h1 className="text-2xl font-bold mb-8">Notifications</h1>
+        <h1 className="text-2xl font-bold mb-8">{t("Notifications")}</h1>
       )}
 
       <div
@@ -144,7 +147,8 @@ const NotificationList: React.FC = () => {
       >
         {grouped.length === 0 ? (
           <div className="text-center py-10 text-gray-500">
-            No notifications found.
+
+            {t("No notifications found.")}
           </div>
         ) : (
           grouped.map(({ group, notifications }) => (
@@ -168,7 +172,7 @@ const NotificationList: React.FC = () => {
                   >
                     <img
                       src={notif.image || userAvatar}
-                      alt="avatar"
+                      alt={t("avatar")}
                       className={
                         isMobile
                           ? "w-8 h-8 rounded-full object-cover mt-1"

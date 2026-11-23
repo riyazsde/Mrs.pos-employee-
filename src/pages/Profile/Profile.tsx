@@ -9,7 +9,7 @@ import { useGetProfileQuery } from '@/redux/api/settingsApi';
 import Loader from '@/components/Loader';
 
 const Profile: React.FC = () => {
-  const { t } = useTranslation(); // ✅ Added i18n hook
+  const { t, i18n } = useTranslation();
 
   const isMobile = useMediaQuery('(max-width: 1023px)');
   const {
@@ -67,7 +67,7 @@ const Profile: React.FC = () => {
     user_image: rawUser.profile_image?.includes('example.com') 
       ? `https://ui-avatars.com/api/?name=${encodeURIComponent(rawUser.full_name || 'User')}&background=random` 
       : rawUser.profile_image,
-    OnboardingDate: new Date(rawUser.onboarding_date).toLocaleDateString('en-GB', {
+    OnboardingDate: new Date(rawUser.onboarding_date).toLocaleDateString(i18n.resolvedLanguage || 'en', {
       day: '2-digit', month: '2-digit', year: 'numeric'
     }), // Returns DD/MM/YYYY to match screenshot
     yearsWithus: rawUser.experience_years || 0,

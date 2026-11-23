@@ -5,6 +5,7 @@ import Loader from "@/components/Loader";
 import ongoingIconLight from "@/assets/setting/sms-tracking.svg";
 import allIcon from "@/assets/setting/all-sms-gray.svg";
 import resolvedIcon from "@/assets/setting/sms-star.svg";
+import { useTranslation } from 'react-i18next';
 
 const tabConfig = [
   { key: "all", label: "All Tickets", color: "text-[#007AFF]", icon: allIcon },
@@ -13,14 +14,15 @@ const tabConfig = [
 ];
 
 const SupportTickets: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { data: response, isLoading, isError } = useGetSupportTicketsQuery();
-  
+
   const [filter, setFilter] = useState<"all" | "ongoing" | "resolved">("all");
   const [search, setSearch] = useState("");
 
   if (isLoading) return <div className="p-10"><Loader /></div>;
-  if (isError || !response?.data) return <div className="p-10 text-red-500">Failed to load tickets.</div>;
+  if (isError || !response?.data) return <div className="p-10 text-red-500">{t("Failed to load tickets.")}</div>;
 
   // Map API data to UI format
   const tickets = response.data.map((t: any) => ({
@@ -46,10 +48,11 @@ const SupportTickets: React.FC = () => {
       {/* Header */}
       <div className="flex items-center gap-2 mb-8">
         <span className="text-[#00000099] font-bold text-[32px]">
-          Support Ticket &gt;
+
+          {t("Support Ticket >")}
         </span>
         <span className="text-black font-bold text-[32px]">
-          {tabConfig.find((t) => t.key === filter)?.label || "All Ticket"}
+          {t(tabConfig.find((tab) => tab.key === filter)?.label || "All Tickets")}
         </span>
       </div>
 
@@ -58,7 +61,7 @@ const SupportTickets: React.FC = () => {
         <div className="flex-1">
           <input
             type="text"
-            placeholder="Search for ticket"
+            placeholder={t("Search for ticket")}
             className="w-full max-w-xs border rounded-md px-4 py-2 bg-[linear-gradient(180deg,rgba(106,27,154,0.1)_0%,rgba(211,47,47,0.1)_100%)] text-black/80 focus:outline-none"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -76,8 +79,8 @@ const SupportTickets: React.FC = () => {
             }`}
             onClick={() => setFilter(tab.key as any)}
           >
-            <img src={tab.icon} alt={tab.label} className="w-5 h-5" />
-            {tab.label}
+            <img src={tab.icon} alt={t(tab.label)} className="w-5 h-5" />
+            {t(tab.label)}
           </button>
         ))}
       </div>
@@ -85,7 +88,7 @@ const SupportTickets: React.FC = () => {
       {/* Ticket List */}
       <div className="flex flex-col gap-6">
         {filteredTickets.length === 0 ? (
-          <div className="text-center py-10 text-[#BDBDBD]">No tickets found.</div>
+          <div className="text-center py-10 text-[#BDBDBD]">{t("No tickets found.")}</div>
         ) : (
           filteredTickets.map((ticket: any) => (
             <div
@@ -98,21 +101,23 @@ const SupportTickets: React.FC = () => {
                     ticket.status === 'resolved' ? 'bg-[#34C759]' : ticket.status === 'ongoing' ? 'bg-[#F8A534]' : 'bg-[#007AFF]'
                   }`}></span>
                   <span className="text-black font-medium text-base">
-                    Ticket# {ticket.ticketNumber}
+
+                    {t("Ticket#")} {ticket.ticketNumber}
                   </span>
                 </div>
                 <div className="text-black text-sm font-medium">
-                  Posted at {ticket.postedAt}
+
+                  {t("Posted at")} {ticket.postedAt}
                 </div>
               </div>
-              
+
               <div className="font-bold text-lg mb-1">{ticket.subject}</div>
               <div className="text-black/80 text-base mb-2 line-clamp-2">
                 {ticket.message}
               </div>
-              
+
               <div className="flex items-center gap-2 mt-2">
-                <img src={ticket.avatar} alt="avatar" className="w-7 h-7 rounded-full" />
+                <img src={ticket.avatar} alt={t("avatar")} className="w-7 h-7 rounded-full" />
                 <span className="text-black/80 font-semibold text-base">
                   {ticket.businessName}
                 </span>
@@ -120,7 +125,8 @@ const SupportTickets: React.FC = () => {
                   className="ml-auto text-[#6A1B9A] font-semibold cursor-pointer"
                   onClick={() => navigate(`/settings/tickets/${ticket.ticketNumber}`)}
                 >
-                  Open Ticket
+
+                  {t("Open Ticket")}
                 </span>
               </div>
 
@@ -131,8 +137,8 @@ const SupportTickets: React.FC = () => {
                   }`}
                   style={{ minWidth: 110 }}
                 >
-                  <img src={ongoingIconLight} alt="status" className="w-5 h-5" />
-                  {ticket.status === "resolved" ? "Resolved" : "On-Going"}
+                  <img src={ongoingIconLight} alt={t("status")} className="w-5 h-5" />
+                  {ticket.status === "resolved" ? t("Resolved") : t("On-Going")}
                 </button>
               </div>
             </div>

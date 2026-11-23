@@ -21,7 +21,7 @@ const isShiftRecord = (value: unknown): value is ShiftRecord =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 export default function WorkShift() {
-  const { t } = useTranslation(); // ✅ Added i18n hook
+  const { t, i18n } = useTranslation();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -34,11 +34,17 @@ export default function WorkShift() {
   const [respondingId, setRespondingId] = useState<string | null>(null);
   const [respondingAction, setRespondingAction] = useState<'accepted' | 'rejected' | null>(null);
 
-  const { data: apiResponse, isLoading, isError } = useGetShiftDashboardQuery();
+  const {
+    data: apiResponse,
+    isLoading,
+    isError,
+    refetch: refetchShiftDashboard,
+  } = useGetShiftDashboardQuery();
   const {
     data: attendanceResponse,
     isLoading: isAttendanceLoading,
     isError: isAttendanceError,
+    refetch: refetchAttendance,
   } = useGetAttendanceDashboardQuery();
   const [requestSwap, { isLoading: isRequesting }] = useRequestShiftSwapMutation();
   const [respondToSwap] = useRespondToShiftSwapMutation();
@@ -63,12 +69,12 @@ export default function WorkShift() {
   // ---------- Formatting ----------
   const formatTime = (isoString: string) => {
     if (!isoString) return '';
-    return new Date(isoString).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+    return new Date(isoString).toLocaleTimeString(i18n.resolvedLanguage || 'en', { hour: '2-digit', minute: '2-digit' });
   };
 
   const formatDate = (isoString: string) => {
     if (!isoString) return '';
-    return new Date(isoString).toLocaleDateString('en-US', {
+    return new Date(isoString).toLocaleDateString(i18n.resolvedLanguage || 'en', {
       weekday: 'long', month: 'short', day: 'numeric', year: 'numeric',
     });
   };
@@ -187,6 +193,10 @@ export default function WorkShift() {
     const loadingToast = toast.loading(t('Clocking out…'));
     try {
       await clockOut().unwrap();
+      await Promise.all([
+        refetchAttendance(),
+        refetchShiftDashboard(),
+      ]);
       toast.success(t('Clocked out successfully!'), { id: loadingToast });
     } catch (error: any) {
       console.error('Error clocking out:', error);
@@ -219,7 +229,22 @@ export default function WorkShift() {
   const currentShift = dashboardData?.current_shift ?? null;
   const currentAttendance = attendanceResponse.data.current_attendance;
   const upcomingShifts = dashboardData?.upcoming_shifts ?? [];
-  const teamSchedule = Array.isArray(dashboardData?.team_schedule) ? dashboardData.team_schedule : [];
+  const teamSchedule = Array.isArray(dashboardData?.team_schedule)
+    ? dashboardData.team_schedule.filter((member: unknown) => {
+        if (!isShiftRecord(member)) return false;
+        const employee = isShiftRecord(member.employee) ? member.employee : null;
+        const user = isShiftRecord(member.user) ? member.user : null;
+        const employeeId =
+          member.employee_id ??
+          employee?.employee_id ??
+          user?.employee_id;
+        const recordName =
+          typeof member.full_name === 'string' ? member.full_name.trim() :
+          typeof member.employee_name === 'string' ? member.employee_name.trim() :
+          typeof member.name === 'string' ? member.name.trim() : '';
+        return Boolean(employeeId != null || recordName);
+      })
+    : [];
   const swapRequests = dashboardData?.incoming_swap_requests ?? [];
   const outgoingSwapRequests = dashboardData?.outgoing_swap_requests ?? [];
 
@@ -228,9 +253,12 @@ export default function WorkShift() {
       c.employee_id != null && arr.findIndex((x) => x.employee_id === c.employee_id) === i,
   );
 
-  const getEmployeeInfo = (employeeId: number) => {
-    return coworkers.find((c: any) => c.employee_id === employeeId) || {
-      full_name: `${t('Employee')} #${employeeId}`,
+  const getEmployeeInfo = (employeeId: unknown) => {
+    const normalizedId = employeeId == null ? '' : String(employeeId);
+    return coworkers.find((c: any) =>
+      c.employee_id != null && String(c.employee_id) === normalizedId
+    ) || {
+      full_name: normalizedId ? `${t('Employee')} #${normalizedId}` : t('Coworker unavailable'),
       profile_image: '',
     };
   };
@@ -265,14 +293,14 @@ export default function WorkShift() {
       if (!text) return null;
       if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(text)) {
         const [hours, minutes] = text.split(':').map(Number);
-        return new Date(2000, 0, 1, hours, minutes).toLocaleTimeString('en-US', {
+        return new Date(2000, 0, 1, hours, minutes).toLocaleTimeString(i18n.resolvedLanguage || 'en', {
           hour: '2-digit',
           minute: '2-digit',
         });
       }
       const parsedDate = new Date(text);
       if (!Number.isNaN(parsedDate.getTime())) {
-        return parsedDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        return parsedDate.toLocaleTimeString(i18n.resolvedLanguage || 'en', { hour: '2-digit', minute: '2-digit' });
       }
       return text;
     };
@@ -397,7 +425,7 @@ export default function WorkShift() {
                         className="flex-1 min-w-[30%] shrink-0 snap-start border border-gray-100 rounded-xl p-4 shadow-sm flex flex-col gap-3"
                       >
                         <h3 className="font-bold text-gray-800">
-                          {new Date(shift.start_at).toLocaleDateString('en-US', { weekday: 'long' })}
+                          {new Date(shift.start_at).toLocaleDateString(i18n.resolvedLanguage || 'en', { weekday: 'long' })}
                         </h3>
                         <span className="bg-[#fdf2f4] text-[#c9516b] px-3 py-1 rounded-full text-xs font-medium w-fit">
                           {shift.role || t('Shift')}
@@ -405,7 +433,7 @@ export default function WorkShift() {
                         <p className="text-sm text-gray-500">
                           {formatTime(shift.start_at)} - {formatTime(shift.end_at)}
                         </p>
-                        <p className="text-xs text-gray-400">ID: {shiftEmpId ?? '—'}</p>
+                        <p className="text-xs text-gray-400">{t("ID:")} {shiftEmpId ?? '—'}</p>
                         <button
                           onClick={() => openSwapModal(shift)}
                           disabled={!isScheduled || shiftEmpId == null}
@@ -464,7 +492,7 @@ export default function WorkShift() {
                         <div className="flex items-center gap-3 mb-3">
                           <img
                             src={requester.profile_image || 'https://i.pravatar.cc/150?img=1'}
-                            alt="avatar"
+                            alt={t("avatar")}
                             className="w-8 h-8 rounded-full object-cover"
                           />
                           <span className="font-semibold text-gray-700">{requester.full_name}</span>
@@ -559,7 +587,7 @@ export default function WorkShift() {
                           <div className="flex items-start gap-3 min-w-0 flex-1">
                             <img
                               src={target.profile_image || `https://i.pravatar.cc/100?u=${req.target_employee_id}`}
-                              alt="avatar"
+                              alt={t("avatar")}
                               className="w-10 h-10 rounded-full object-cover ring-2 ring-white shadow-sm shrink-0"
                             />
 
@@ -601,9 +629,9 @@ export default function WorkShift() {
                             <span className="text-xs font-mono font-semibold text-gray-700 bg-gray-50 px-2 py-1 rounded-md border border-gray-100">
                               #{swapId ?? '—'}
                             </span>
-                            {req.created_at && (
+                            {(req.created_at ?? req.CreateAt) && (
                               <span className="text-[10px] text-gray-400 mt-1">
-                                {new Date(req.created_at).toLocaleDateString('en-US', {
+                                {new Date(req.created_at ?? req.CreateAt).toLocaleDateString(i18n.resolvedLanguage || 'en', {
                                   month: 'short',
                                   day: 'numeric',
                                 })}
@@ -712,7 +740,7 @@ export default function WorkShift() {
                 <div className="flex justify-between items-center">
                   <p className="text-gray-800 font-medium text-[15px]">
                     {selectedShiftToSwap?.start_at
-                      ? `${new Date(selectedShiftToSwap.start_at).toLocaleDateString('en-US', { weekday: 'long' })} / ${formatTime(selectedShiftToSwap.start_at)} - ${formatTime(selectedShiftToSwap.end_at)}`
+                      ? `${new Date(selectedShiftToSwap.start_at).toLocaleDateString(i18n.resolvedLanguage || 'en', { weekday: 'long' })} / ${formatTime(selectedShiftToSwap.start_at)} - ${formatTime(selectedShiftToSwap.end_at)}`
                       : '—'}
                   </p>
                   <span className="bg-[#fdf2f4] text-[#c9516b] px-4 py-1.5 rounded-full text-xs font-medium">
@@ -720,7 +748,8 @@ export default function WorkShift() {
                   </span>
                 </div>
                 <p className="text-xs text-gray-400 mt-2">
-                  ID: {selectedShiftToSwap?.employee_shift_id ?? selectedShiftToSwap?.shift_id ?? selectedShiftToSwap?.id ?? '—'}
+
+                  {t("ID:")} {selectedShiftToSwap?.employee_shift_id ?? selectedShiftToSwap?.shift_id ?? selectedShiftToSwap?.id ?? '—'}
                 </p>
               </div>
 
@@ -736,7 +765,7 @@ export default function WorkShift() {
                       <option value="">{t('Select Coworker')}</option>
                       {coworkers.map((c: any) => (
                         <option key={c.employee_id} value={c.employee_id}>
-                          {c.full_name} (ID: {c.employee_id})
+                          {c.full_name}  {t("(ID:")} {c.employee_id})
                         </option>
                       ))}
                     </select>
@@ -762,7 +791,7 @@ export default function WorkShift() {
                         const id = s.employee_shift_id ?? s.shift_id ?? s.id ?? i;
                         return (
                           <option key={id} value={id}>
-                            {new Date(s.start_at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} • {formatTime(s.start_at)}-{formatTime(s.end_at)} (ID: {id})
+                            {new Date(s.start_at).toLocaleDateString(i18n.resolvedLanguage || 'en', { weekday: 'short', month: 'short', day: 'numeric' })} • {formatTime(s.start_at)}-{formatTime(s.end_at)}  {t("(ID:")} {id})
                           </option>
                         );
                       })}

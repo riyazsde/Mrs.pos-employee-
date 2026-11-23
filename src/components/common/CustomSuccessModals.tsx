@@ -17,12 +17,15 @@ export const KitchenSuccessModal = ({
 }) => {
   const { t } = useTranslation();
   if (!open) return null;
+  const queueText = itemCount === 1
+    ? t("{{count}} item is now in the kitchen queue.", { count: itemCount })
+    : t("{{count}} items are now in the kitchen queue.", { count: itemCount });
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
       <div className="bg-white rounded-3xl w-[400px] p-8 text-center shadow-2xl relative z-10">
         <div className="flex justify-center mb-4">
-          <img src={successIcon} alt="success" className="w-20 h-20" />
+          <img src={successIcon} alt={t("success")} className="w-20 h-20" />
         </div>
         <h2 className="text-xl font-bold text-[#00C853] mb-2">{t("Order Sent to Kitchen")}</h2>
         {(orderId || tableLabel) && (
@@ -31,7 +34,7 @@ export const KitchenSuccessModal = ({
           </p>
         )}
         <p className="text-sm text-gray-600 mb-3">
-          {t("{{count}} items are now in the kitchen queue.", { count: itemCount })}
+          {queueText}
         </p>
         <p className="text-xs text-gray-500 mb-8">
           {t("Continue to view the order, then start another order when ready.")}
@@ -47,18 +50,18 @@ export const KitchenSuccessModal = ({
 };
 
 // ✅ NEW: Exact Payment Success Modal from your screenshot
-export const PaymentSuccessModal = ({ 
-  open, 
-  onClose, 
-  amount, 
-  method, 
-  reference 
-}: { 
-  open: boolean; 
-  onClose: () => void; 
-  amount: number; 
-  method: string; 
-  reference: string; 
+export const PaymentSuccessModal = ({
+  open,
+  onClose,
+  amount,
+  method,
+  reference
+}: {
+  open: boolean;
+  onClose: () => void;
+  amount: number;
+  method: string;
+  reference: string;
 }) => {
   const { t } = useTranslation();
   if (!open) return null;
@@ -68,32 +71,37 @@ export const PaymentSuccessModal = ({
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
       <div className="bg-white rounded-3xl w-[420px] p-8 text-center shadow-2xl relative z-10">
         <div className="flex justify-center mb-4">
-          <img src={successIcon} alt="success" className="w-20 h-20" />
+          <img src={successIcon} alt={t("success")} className="w-20 h-20" />
         </div>
-        
-        <h2 className="text-xl font-bold text-[#00C853] mb-2">Payment Received Successful !</h2>
+
+        <h2 className="text-xl font-bold text-[#00C853] mb-2">{t("Payment Received Successful !")}</h2>
         <p className="text-sm text-gray-500 mb-6 leading-relaxed">
           {t("Payment was recorded successfully for order {{reference}}.", { reference })}
         </p>
 
         <div className="flex flex-col items-center gap-1 mb-8">
           <div className="text-sm text-gray-800">
-            Amount: <span className="font-bold">{amount.toLocaleString()} XOF</span>
+
+            {t("Amount:")} <span className="font-bold">{amount.toLocaleString()}  {t("XOF")}</span>
           </div>
           <div className="text-sm text-gray-800">
-            Method: <span className="font-bold">{method}</span>
+
+            {t("Method:")} <span className="font-bold">{method}</span>
           </div>
           <div className="text-sm text-gray-800">
-            Reference: <span className="font-bold">{reference}</span>
+
+            {t("Reference:")} <span className="font-bold">{reference}</span>
           </div>
         </div>
 
         <div className="flex gap-3">
           <button onClick={onClose} className="flex-1 py-3 rounded-xl bg-[#00C853] text-white font-semibold hover:bg-[#00A844] transition-colors">
-            Start new Order
+
+            {t("Start new Order")}
           </button>
           <button onClick={() => window.print()} className="flex-1 py-3 rounded-xl border border-[#00C853] text-[#00C853] font-semibold hover:bg-green-50 transition-colors">
-            Print Receipt
+
+            {t("Print Receipt")}
           </button>
         </div>
       </div>

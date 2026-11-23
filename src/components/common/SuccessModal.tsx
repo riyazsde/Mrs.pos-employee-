@@ -1,5 +1,6 @@
 import SuccessOrderIcon from "@/assets/order/success_order_to_kitchen.svg";
 import React from "react";
+import { useTranslation } from 'react-i18next';
 
 export const SuccessModal: React.FC<{
   open: boolean;
@@ -8,6 +9,7 @@ export const SuccessModal: React.FC<{
   buttonText: string;
   onButtonClick: () => void;
 }> = ({ open, title, subtitle, buttonText, onButtonClick,  }) => {
+  const { t } = useTranslation();
   if (!open) return null;
   return (
     <div
@@ -20,7 +22,7 @@ export const SuccessModal: React.FC<{
       />
       {/* Modal content */}
       <div className="bg-white rounded-2xl w-[420px] max-w-full shadow-xl overflow-hidden flex flex-col items-center p-10 relative z-10 transition-all duration-300">
-        <img src={SuccessOrderIcon} alt="Success" className="w-20 h-20 mb-6" />
+        <img src={SuccessOrderIcon} alt={t("Success")} className="w-20 h-20 mb-6" />
         <div className="text-2xl font-bold text-green-600 mb-2 text-center">{title}</div>
         <div className="text-base text-[#222] mb-8 text-center">{subtitle}</div>
         <button

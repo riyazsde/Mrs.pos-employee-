@@ -8,8 +8,10 @@ import toast from 'react-hot-toast';
 import Loader from '@/components/Loader';
 import headphoneIcon from '@/assets/setting/customer-service.svg';
 import userIcon from '@/assets/profile/user.svg';
+import { useTranslation } from 'react-i18next';
 
 const SupportTicketDetail: React.FC = () => {
+  const { t } = useTranslation();
   const { id } = useParams();
   const navigate = useNavigate();
   const ticketId = Number(id);
@@ -23,7 +25,7 @@ const SupportTicketDetail: React.FC = () => {
   const [showSuccess, setShowSuccess] = useState(false);
 
   if (loadingTicket || loadingReplies) return <div className="p-8"><Loader /></div>;
-  if (!ticketData?.data) return <div className="p-8 text-center">Ticket not found.</div>;
+  if (!ticketData?.data) return <div className="p-8 text-center">{t("Ticket not found.")}</div>;
 
   const ticket = ticketData.data;
   const replies = repliesData?.data || [];
@@ -53,15 +55,15 @@ const SupportTicketDetail: React.FC = () => {
         support_ticket_id: ticketId,
         reply: data.message,
         // 👈 Fixed: Cast user to any to bypass TS error, fallback to 25
-        employee_id: (user as any)?.employee_id || 25, 
+        employee_id: (user as any)?.employee_id || 25,
         Ticket_status: 'Process',
         Status: true,
       }).unwrap();
-      
+
       setShowAddResponse(false);
       setShowSuccess(true);
     } catch (error) {
-      toast.error("Failed to add response.");
+      toast.error(t("Failed to add response."));
     }
   };
 
@@ -83,26 +85,26 @@ const SupportTicketDetail: React.FC = () => {
       ) : (
         <>
           <div className="flex items-center gap-2 mb-8">
-            <span className="text-[#00000099] font-bold text-[32px]">Support Ticket &gt;</span>
-            <span className="text-black font-bold text-[32px]">Ticket #{ticket.support_ticket_id}</span>
+            <span className="text-[#00000099] font-bold text-[32px]">{t("Support Ticket >")}</span>
+            <span className="text-black font-bold text-[32px]">{t("Ticket #")}{ticket.support_ticket_id}</span>
           </div>
-          
+
           <div className="rounded-2xl bg-[#F8EAEE] p-8 flex flex-col md:flex-row md:justify-between mb-8">
             <div className="flex-1 flex flex-col gap-3">
               <div className="flex justify-between">
-                <span className="font-bold">Requestor</span>
+                <span className="font-bold">{t("Requestor")}</span>
                 <span className="font-bold">{ticket.Customer?.Name || 'N/A'}</span>
               </div>
               <div className="flex justify-between">
-                <span className="font-bold">Subject</span>
+                <span className="font-bold">{t("Subject")}</span>
                 <span className="font-bold">{ticket.SupportTicketType?.name || 'Support Request'}</span>
               </div>
               <div className="flex justify-between">
-                <span className="font-bold">Created on</span>
+                <span className="font-bold">{t("Created on")}</span>
                 <span className="font-bold">{new Date(ticket.CreateAt).toLocaleDateString()}</span>
               </div>
               <div className="flex justify-between">
-                <span className="font-bold">Ticket Status</span>
+                <span className="font-bold">{t("Ticket Status")}</span>
                 <span className={`font-bold ${ticket.Ticket_status === 'Solve' ? 'text-[#34C759]' : 'text-[#F8A534]'}`}>
                   {ticket.Ticket_status}
                 </span>
@@ -115,7 +117,7 @@ const SupportTicketDetail: React.FC = () => {
               <div key={msg.id} className={`w-full rounded-xl border ${msg.sender === 'admin' ? 'bg-[#F8EAEE]' : 'bg-white'} p-4 flex flex-col gap-2 shadow-sm`}>
                 <div className="flex items-center justify-between mb-1">
                   <div className="flex items-center gap-2">
-                    <img src={msg.icon} alt="icon" className="w-5 h-5 rounded-full" />
+                    <img src={msg.icon} alt={t("icon")} className="w-5 h-5 rounded-full" />
                     <span className="font-bold text-base">{msg.name}</span>
                   </div>
                   <span className="text-xs text-gray-500">{msg.time}</span>
@@ -127,7 +129,8 @@ const SupportTicketDetail: React.FC = () => {
 
           <div className="flex justify-center mt-10">
             <button className="px-12 py-2 rounded-lg font-semibold text-white text-lg bg-gradient-to-r from-[#D32F2F] to-[#6A1B9A] shadow hover:opacity-90 transition-opacity" onClick={() => setShowAddResponse(true)}>
-              Add Response
+
+              {t("Add Response")}
             </button>
           </div>
         </>
@@ -135,7 +138,7 @@ const SupportTicketDetail: React.FC = () => {
 
       <SuccessModal
         open={showSuccess}
-        title="Ticket Response Added Successfully !"
+        title={t("Ticket Response Added Successfully !")}
         subtitle="Your response has been sent to the customer."
         buttonText="View All Tickets"
         onButtonClick={handleSuccessButton}

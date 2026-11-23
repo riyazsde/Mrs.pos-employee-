@@ -470,7 +470,7 @@ const ProfileDesktop: React.FC<ProfileDesktopProps> = ({
               <div className="relative w-32 h-32">
                 <img
                   src={mappedUser.user_image || chefImg}
-                  alt="Profile"
+                  alt={t("Profile")}
                   className="w-38 h-44 rounded-xl object-cover"
                 />
                 <button

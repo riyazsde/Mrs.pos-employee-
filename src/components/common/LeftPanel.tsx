@@ -12,7 +12,7 @@ interface LeftPanelProps {
   heading?: React.ReactNode;
   subheading?: React.ReactNode;
   children?: React.ReactNode;
-  
+
   langRef?: React.RefObject<HTMLDivElement | null>;
   langOpen?: boolean;
   setLangOpen?: (v: boolean) => void;
@@ -27,7 +27,7 @@ const LeftPanel: React.FC<LeftPanelProps> = ({
   heading,
   subheading,
   children,
-  
+
   langRef,
   langOpen = false,
   setLangOpen = () => {},
@@ -48,19 +48,19 @@ const LeftPanel: React.FC<LeftPanelProps> = ({
             {t('and Faster than you.')}
           </h1>
         )}
-        
+
         {subheading || (
           <p className="mt-6 text-lg text-[#414D60] max-w-md">
-            {t('Grow without limit with')} <span className="text-primary-gradient">Triaxx</span> {t('and Make timely and accurate decision with real-time reports')}
+            {t('Grow without limit with')} <span className="text-primary-gradient">{t("Triaxx")}</span> {t('and Make timely and accurate decision with real-time reports')}
           </p>
         )}
-        
+
         {children}
       </div>
 
       {/* Language Dropdown */}
-      <div 
-        className="lg:absolute mt-8 lg:bottom-12 lg:left-12 relative z-[9999]" 
+      <div
+        className="lg:absolute mt-8 lg:bottom-12 lg:left-12 relative z-[9999]"
         ref={langRef}
       >
         <button
@@ -75,7 +75,7 @@ const LeftPanel: React.FC<LeftPanelProps> = ({
           <span>{t(currentLanguage.label)}</span>
           <img
             src={ChevronDownIconImg}
-            alt="dropdown arrow"
+            alt={t("dropdown arrow")}
             className={`w-4 h-4 ml-3 transition-transform duration-200 ${
               langOpen ? "rotate-180" : ""
             }`}

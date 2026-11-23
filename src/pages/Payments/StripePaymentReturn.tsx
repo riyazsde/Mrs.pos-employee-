@@ -12,6 +12,7 @@ import {
   getPendingStripePayment,
   type PendingStripePayment,
 } from '@/utils/stripePayment';
+import { useTranslation } from 'react-i18next';
 
 const getErrorMessage = (error: unknown): string => {
   if (!error || typeof error !== 'object') return 'Please try again.';
@@ -25,6 +26,7 @@ const getErrorMessage = (error: unknown): string => {
 };
 
 const StripePaymentReturn = () => {
+  const { t } = useTranslation();
   const isCancellation = useLocation().pathname.endsWith('/cancel');
   const [pending, setPending] = useState<PendingStripePayment | null>(() =>
     getPendingStripePayment(),
@@ -50,7 +52,7 @@ const StripePaymentReturn = () => {
         ? await confirmOrderPayment(payment.id).unwrap()
         : await confirmBarTabPayment(payment.id).unwrap();
       if (result.statusCode === 202) {
-        setMessage('Stripe has not verified every payment yet. The bill remains unpaid; you can check again shortly.');
+        setMessage(t("Stripe has not verified every payment yet. The bill remains unpaid; you can check again shortly."));
         return;
       }
       const failure = getStripeActionFailure(result.body);
@@ -62,12 +64,12 @@ const StripePaymentReturn = () => {
         clearPendingStripePayment();
         setPending(null);
         setIsConfirmed(true);
-        setMessage('Stripe verified the payment and the server settled the bill.');
+        setMessage(t("Stripe verified the payment and the server settled the bill."));
       } else {
-        setMessage('The server returned an unexpected confirmation status. The bill has not been marked paid.');
+        setMessage(t("The server returned an unexpected confirmation status. The bill has not been marked paid."));
       }
     } catch (error: unknown) {
-      setMessage(`Could not verify the payment. ${getErrorMessage(error)}`);
+      setMessage(t('Could not verify the payment. {{error}}', { error: getErrorMessage(error) }));
     }
   }, [confirmOrderPayment, confirmBarTabPayment]);
 
@@ -93,9 +95,9 @@ const StripePaymentReturn = () => {
       clearPendingStripePayment();
       setPending(null);
       setIsCancelled(true);
-      setMessage('The unpaid Stripe checkout was cancelled and the bill is unlocked.');
+      setMessage(t("The unpaid Stripe checkout was cancelled and the bill is unlocked."));
     } catch (error: unknown) {
-      setMessage(`Could not cancel the checkout. ${getErrorMessage(error)}`);
+      setMessage(t('Could not cancel the checkout. {{error}}', { error: getErrorMessage(error) }));
     }
   };
 
@@ -103,12 +105,12 @@ const StripePaymentReturn = () => {
     <main className="min-h-screen bg-gray-50 px-4 py-12">
       <section className="mx-auto max-w-lg rounded-2xl bg-white p-8 shadow-lg">
         <h1 className="text-2xl font-bold text-gray-900">
-          {isCancellation ? 'Stripe checkout cancelled' : 'Checking your Stripe payment'}
+          {isCancellation ? t("Stripe checkout cancelled") : t("Checking your Stripe payment")}
         </h1>
         <p className="mt-3 text-gray-600">
           {isCancellation
-            ? 'Returning from Stripe does not cancel the payment session or change the bill status.'
-            : 'We verify payment status with the server. A redirect by itself does not mark the bill as paid.'}
+            ? t("Returning from Stripe does not cancel the payment session or change the bill status.")
+            : t("We verify payment status with the server. A redirect by itself does not mark the bill as paid.")}
         </p>
 
         {message && (
@@ -119,7 +121,8 @@ const StripePaymentReturn = () => {
 
         {!pending && !isConfirmed && !isCancelled && (
           <p className="mt-5 text-sm text-amber-700" role="alert">
-            No active Stripe payment was found in this browser. Check the bill status in POS before retrying payment.
+
+            {t("No active Stripe payment was found in this browser. Check the bill status in POS before retrying payment.")}
           </p>
         )}
 
@@ -133,7 +136,7 @@ const StripePaymentReturn = () => {
               void confirmPayment(pending);
             }}
           >
-            {isLoading ? 'Checking…' : 'Check payment again'}
+            {isLoading ? t("Checking…") : t("Check payment again")}
           </button>
         )}
 
@@ -144,7 +147,7 @@ const StripePaymentReturn = () => {
             disabled={isLoading}
             onClick={handleCancelCheckout}
           >
-            {isLoading ? 'Please wait…' : 'Cancel unpaid checkout and unlock bill'}
+            {isLoading ? t("Please wait…") : t("Cancel unpaid checkout and unlock bill")}
           </button>
         )}
 
@@ -153,7 +156,8 @@ const StripePaymentReturn = () => {
             to="/orders"
             className="mt-6 inline-block rounded-lg bg-[#8E24AA] px-4 py-2 font-semibold text-white"
           >
-            Return to POS
+
+            {t("Return to POS")}
           </Link>
         </div>
       </section>

@@ -5,6 +5,7 @@ import type { AppDispatch } from "@/redux/store";
 import { connectSocket, getSocket } from "@/services/socket";
 import { receiveMessage } from "@/redux/slice/chatSlice";
 import type { ApiMessage } from "@/api/chatApi";
+import { getStoredAuthToken } from "@/utils/authToken";
 
 export const useChatSocket = () => {
   const dispatch = useDispatch<AppDispatch>();
@@ -12,7 +13,7 @@ export const useChatSocket = () => {
   const [connected, setConnected] = useState(false);
 
   useEffect(() => {
-    const token = localStorage.getItem("token");
+    const token = getStoredAuthToken();
     if (!token) return;
 
     const socket = connectSocket(token);

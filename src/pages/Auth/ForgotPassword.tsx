@@ -5,6 +5,7 @@ import LeftPanel from '@/components/common/LeftPanel';
 import { useForgetPasswordSendOtpMutation } from '@/api/apiSlice';
 
 import TriaxxLogoImg from '@/assets/LOGOPlande.svg';
+import { useTranslation } from 'react-i18next';
 
 const extractErrorMessage = (err: any, fallback: string): string => {
   const data = err?.data;
@@ -21,6 +22,7 @@ const extractErrorMessage = (err: any, fallback: string): string => {
 };
 
 const ForgotPasswordPage: React.FC = () => {
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [emailSubmitted, setEmailSubmitted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -61,11 +63,11 @@ const ForgotPasswordPage: React.FC = () => {
 
     try {
       const result = await sendOtp({ email }).unwrap();
-      toast.success(result?.message || 'OTP resent successfully.', {
+      toast.success(result?.message || t('OTP resent successfully.'), {
         duration: 4000,
       });
     } catch (err: any) {
-      const msg = extractErrorMessage(err, 'Failed to resend OTP.');
+      const msg = extractErrorMessage(err, t('Failed to resend OTP.'));
       setError(msg);
       toast.error(msg, { duration: 5000 });
     } finally {
@@ -75,7 +77,7 @@ const ForgotPasswordPage: React.FC = () => {
 
   const handleNavigateToVerify = () => {
     if (!email) {
-      toast.error('Session expired. Please request a new OTP.');
+      toast.error(t("Session expired. Please request a new OTP."));
       return;
     }
     navigate('/verify-otp', { state: { email } });
@@ -88,16 +90,16 @@ const ForgotPasswordPage: React.FC = () => {
 
         <div className="w-full lg:w-2/5 lg:p-10 xl:px-20 flex flex-col justify-center">
           <div className="flex justify-between items-center mb-12">
-            <h2 className="text-xl lg:text-2xl font-bold">Sign in</h2>
-            <img src={TriaxxLogoImg} alt="TRIAXX Logo" className="h-6 lg:h-8" />
+            <h2 className="text-xl lg:text-2xl font-bold">{t("Sign in")}</h2>
+            <img src={TriaxxLogoImg} alt={t("TRIAXX Logo")} className="h-6 lg:h-8" />
           </div>
 
           <div className="text-center mb-8">
-            <h3 className="text-2xl lg:text-[32px] font-bold">Forgot password?</h3>
+            <h3 className="text-2xl lg:text-[32px] font-bold">{t("Forgot password?")}</h3>
             <p className="text-sm text-[#000000CC] mt-2 font-normal">
               {emailSubmitted
-                ? 'An authentication code has been sent to your email'
-                : 'We will send you instructions for reset in registered email'}
+                ? t("An authentication code has been sent to your email")
+                : t("We will send you instructions for reset in registered email")}
             </p>
             {emailSubmitted && (
               <p className="font-bold text-sm text-black mt-1">{email}</p>
@@ -108,14 +110,15 @@ const ForgotPasswordPage: React.FC = () => {
             <form onSubmit={handleResetRequest} className="space-y-6">
               <div>
                 <label htmlFor="email" className="block text-sm font-medium mb-1">
-                  Email
+
+                  {t("Email")}
                 </label>
                 <input
                   id="email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter Email here"
+                  placeholder={t("Enter Email here")}
                   className="w-full px-4 py-3 bg-[linear-gradient(180deg,rgba(106,27,154,0.1)_0%,rgba(211,47,47,0.1)_100%)] border-transparent rounded-lg focus:ring-1 focus:ring-purple-600 text-sm placeholder-gray-400"
                   required
                 />
@@ -128,7 +131,7 @@ const ForgotPasswordPage: React.FC = () => {
                 disabled={isLoading}
                 className="w-full bg-primary text-white font-semibold py-3 px-4 rounded-lg shadow-md hover:opacity-90 disabled:opacity-70 mt-4"
               >
-                {isLoading ? 'Sending...' : 'Reset Password'}
+                {isLoading ? t("Sending...") : t("Reset Password")}
               </button>
             </form>
           ) : (
@@ -140,7 +143,8 @@ const ForgotPasswordPage: React.FC = () => {
                 disabled={!email}
                 className="w-full bg-primary text-white font-semibold py-3 px-4 rounded-lg shadow-md hover:opacity-90 disabled:opacity-70"
               >
-                Verify OTP
+
+                {t("Verify OTP")}
               </button>
 
               <button
@@ -148,7 +152,7 @@ const ForgotPasswordPage: React.FC = () => {
                 disabled={resending}
                 className="w-full text-sm text-purple-600 font-medium hover:underline disabled:text-gray-400 disabled:cursor-not-allowed"
               >
-                {resending ? 'Sending...' : "Didn't receive the code? Resend OTP"}
+                {resending ? t("Sending...") : t("Didn't receive the code? Resend OTP")}
               </button>
             </div>
           )}
@@ -157,7 +161,7 @@ const ForgotPasswordPage: React.FC = () => {
             to="/login"
             className="mt-4 w-full text-center font-semibold py-3 px-4 gradient-border hover:opacity-90"
           >
-            <div className="gradient-border-inner">Back</div>
+            <div className="gradient-border-inner">{t("Back")}</div>
           </Link>
         </div>
       </div>

@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { useGetAllFloorsQuery } from "@/redux/api/quickOrderSlice";
 import { useOrderFlowStore } from "@/store/zustandStores";
+import { useTranslation } from 'react-i18next';
 
 interface AddGuestDrawerProps {
   open: boolean;
@@ -18,6 +19,7 @@ const AddGuestDrawer: React.FC<AddGuestDrawerProps> = ({
   onClose,
   onProceed,
 }) => {
+  const { t } = useTranslation();
   const [persons, setPersons] = useState(1);
   const {
     floor: globalFloor,
@@ -54,7 +56,7 @@ const AddGuestDrawer: React.FC<AddGuestDrawerProps> = ({
 
       <div className="relative w-[360px] h-full bg-white shadow-2xl flex flex-col animate-slide-in">
         <div className="flex justify-between items-center p-6 border-b border-gray-100">
-          <h2 className="text-xl font-bold text-gray-800">Add Guest</h2>
+          <h2 className="text-xl font-bold text-gray-800">{t("Add Guest")}</h2>
           <button
             onClick={onClose}
             className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition-colors"
@@ -68,16 +70,18 @@ const AddGuestDrawer: React.FC<AddGuestDrawerProps> = ({
         <div className="flex-1 overflow-y-auto p-6">
           <div className="bg-[#F9F5F9] rounded-[24px] overflow-hidden border border-purple-100">
             <div className="bg-gradient-to-r from-[#8E24AA]/20 to-[#E53935]/20 p-5">
-              <h3 className="text-lg font-bold text-gray-800">Floor Map</h3>
+              <h3 className="text-lg font-bold text-gray-800">{t("Floor Map")}</h3>
               <p className="text-xs text-gray-600 mt-1">
-                Select Floor and Persons
+
+                {t("Select Floor and Persons")}
               </p>
             </div>
 
             <div className="p-5">
               <div className="mb-6">
                 <label className="font-semibold text-sm text-gray-700 mb-3 block">
-                  Select Persons:
+
+                  {t("Select Persons:")}
                 </label>
                 <div className="flex items-center gap-4">
                   <button
@@ -100,7 +104,8 @@ const AddGuestDrawer: React.FC<AddGuestDrawerProps> = ({
 
               <div>
                 <label className="font-semibold text-sm text-gray-700 mb-3 block">
-                  Select Floor:
+
+                  {t("Select Floor:")}
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   {floors.map((f: any) => (
@@ -126,7 +131,8 @@ const AddGuestDrawer: React.FC<AddGuestDrawerProps> = ({
                 disabled={!globalFloorId}
                 className="w-full py-3 rounded-xl text-white font-bold bg-gradient-to-r from-[#8E24AA] to-[#E53935] hover:opacity-90 transition-opacity disabled:opacity-50"
               >
-                Select Table
+
+                {t("Select Table")}
               </button>
             </div>
           </div>

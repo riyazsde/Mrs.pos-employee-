@@ -2,8 +2,10 @@ import { useNavigate } from "react-router-dom";
 import { useWalkthroughStore } from "@/store/walkthroughStore";
 import { trainingSteps } from "@/walkthrough/steps";
 import ChefLogo from "@/assets/chef.svg";
+import { useTranslation } from 'react-i18next';
 
 const TrainingPage = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const orderTrainingCompleted = useWalkthroughStore(
     (s) => s.completedTrainings.order,
@@ -17,7 +19,7 @@ const TrainingPage = () => {
 
   return (
     <div className="w-full p-4 lg:p-8">
-      <h1 className="text-3xl font-bold mb-6">Employee Training</h1>
+      <h1 className="text-3xl font-bold mb-6">{t("Employee Training")}</h1>
       <div className="flex h-[70vh] items-center justify-center">
         <div className="relative flex flex-col items-end">
           <button
@@ -32,14 +34,16 @@ const TrainingPage = () => {
               "Training completed - tap to start again"
             ) : (
               <>
-                Tap here!
+
+                {t("Tap here!")}
                 <br />
-                Let&apos;s Start the Training
+
+                {t("Let's Start the Training")}
               </>
             )}
           </button>
         </div>
-        <img src={ChefLogo} alt="Chef-logo" />
+        <img src={ChefLogo} alt={t("Chef-logo")} />
       </div>
     </div>
   );

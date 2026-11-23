@@ -90,7 +90,7 @@ const Sidebar: React.FC<SidebarProps> = ({ onLogoutClick }) => {
     <aside className="hidden lg:flex flex-col h-screen w-[260px] fixed bg-[#FFF5F9] border-r border-[#0000001A]">
       <div className="px-6  pb-2 shrink-0">
         <Link to="/">
-          <img src={logoUpdated} alt="TRIAXX logo" className="" />
+          <img src={logoUpdated} alt={t("TRIAXX logo")} className="" />
         </Link>
       </div>
 

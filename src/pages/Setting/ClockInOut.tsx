@@ -134,7 +134,7 @@ const ClockInOut: React.FC = () => {
         <>
           <img
             src={user?.profilePic}
-            alt="avatar"
+            alt={t("avatar")}
             className="w-14 h-14 rounded-full mr-2 inline-block align-middle"
           />
           <div className="flex flex-col justify-around">

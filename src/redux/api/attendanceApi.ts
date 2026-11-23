@@ -133,7 +133,7 @@ export const attendanceApi = apiSlice.injectEndpoints({
         url: '/api/v1/employee/attendance/clock-in',
         method: 'POST',
       }),
-      invalidatesTags: ['AttendanceDashboard', 'AttendanceHistory'],
+      invalidatesTags: ['AttendanceDashboard', 'AttendanceHistory', 'ShiftDashboard'],
     }),
 
     clockOut: builder.mutation<{ success: boolean; data: AttendanceRecord }, void>({
@@ -141,7 +141,7 @@ export const attendanceApi = apiSlice.injectEndpoints({
         url: '/api/v1/employee/attendance/clock-out',
         method: 'POST',
       }),
-      invalidatesTags: ['AttendanceDashboard', 'AttendanceHistory'],
+      invalidatesTags: ['AttendanceDashboard', 'AttendanceHistory', 'ShiftDashboard'],
     }),
 
     // Breaks

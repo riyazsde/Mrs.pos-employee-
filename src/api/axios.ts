@@ -1,5 +1,6 @@
 // src/api/axios.ts
 import axios from 'axios';
+import { getStoredAuthToken } from '@/utils/authToken';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || 'https://api.example.com/v1',
@@ -10,7 +11,7 @@ const api = axios.create({
 
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
+    const token = getStoredAuthToken();
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }

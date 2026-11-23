@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import {
   useGetReservationsQuery,
   useGetEmployeeReservationSlotsQuery,
+  useGetReservationFloorMapQuery,
   useCreateEmployeeReservationMutation,
   useUpdateReservationMutation,
   useDeleteReservationMutation,
@@ -100,11 +101,11 @@ const getDateInputValue = (value: string): string => {
   return Number.isNaN(parsedDate.getTime()) ? '' : toLocalDateString(parsedDate);
 };
 
-const formatReservationDateTime = (value: string): string => {
+const formatReservationDateTime = (value: string, locale: string): string => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
 
-  return new Intl.DateTimeFormat('en-US', {
+  return new Intl.DateTimeFormat(locale, {
     month: 'short',
     day: 'numeric',
     hour: 'numeric',
@@ -155,6 +156,69 @@ const getTableLabel = (table: Table): string =>
 
 const getTableCapacity = (table: Table): number =>
   table.Capacity ?? table['Seating-Persons_Count'] ?? 4;
+
+const getFloorMapTableLabel = (table: Table): string => {
+  const candidates = [table['Table-name'], table.Title];
+  for (const candidate of candidates) {
+    if (typeof candidate !== 'string') continue;
+    const explicitCode = /\b(?:T|Table\s*-?\s*)([0-9]+)\b/i.exec(candidate);
+    if (explicitCode) return `T${explicitCode[1]}`;
+  }
+  return `T${table.Table_id}`;
+};
+
+const getFloorMapTableStatus = (
+  table: Table,
+  reservations: Reservation[],
+  selectedDate: string,
+): 'Free' | 'Reserved' | 'Occupied' => {
+  const normalizedStatus = (
+    table.dynamic_status ??
+    table.reservation_view_status ??
+    table.table_status ??
+    ''
+  ).toString().trim().toLowerCase();
+
+  if (
+    table.has_active_order ||
+    normalizedStatus.includes('occupied') ||
+    normalizedStatus.includes('active order')
+  ) {
+    return 'Occupied';
+  }
+
+  if (table.available === false) {
+    return 'Reserved';
+  }
+
+  const matchingReservation = reservations.find((reservation) =>
+    Number(reservation.Table_id) === Number(table.Table_id) &&
+    reservation.Status !== false &&
+    (!selectedDate ||
+      getDateInputValue(reservation.Date_time) === selectedDate),
+  );
+
+  if (
+    table.has_active_reservation ||
+    matchingReservation ||
+    normalizedStatus.includes('reserved') ||
+    normalizedStatus.includes('booked')
+  ) {
+    return 'Reserved';
+  }
+
+  if (
+    normalizedStatus.includes('free') ||
+    normalizedStatus.includes('available') ||
+    table.table_status?.toLowerCase() === 'available'
+  ) {
+    return 'Free';
+  }
+
+  return table.dynamic_status || table.reservation_view_status
+    ? 'Reserved'
+    : 'Free';
+};
 
 // ---------------------------------------------------------------------------
 // Create Modal
@@ -440,10 +504,15 @@ const NewReservationModal = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div
+      className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="new-reservation-dialog-title"
+    >
       <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg max-h-[calc(100vh-2rem)] overflow-y-auto border border-gray-100">
         <div className="p-6">
-          <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4">
+          <h2 id="new-reservation-dialog-title" className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4">
             {isReviewing ? t('Review Reservation') : t('New Reservation')}
           </h2>
           {isReviewing ? (
@@ -772,7 +841,12 @@ const EditReservationModal = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div
+      className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('Edit Reservation')}
+    >
       <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg max-h-[calc(100vh-2rem)] overflow-y-auto border border-gray-100">
         <div className="p-6">
           <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-4">
@@ -903,7 +977,12 @@ const DeleteConfirmModal = ({
 
   if (!reservation) return null;
   return (
-    <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div
+      className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('Delete Reservation?')}
+    >
       <div className="bg-white rounded-xl shadow-2xl w-full max-w-sm overflow-hidden border border-gray-100 p-6">
         <h2 className="text-base font-semibold text-gray-900 mb-2">{t('Delete Reservation?')}</h2>
         <p className="text-sm text-gray-500 mb-6">
@@ -939,7 +1018,7 @@ const DeleteConfirmModal = ({
 // Main Page
 // ---------------------------------------------------------------------------
 export default function ReservationPage() {
-  const { t } = useTranslation(); // ✅ Added i18n hook
+  const { t, i18n } = useTranslation();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingReservation, setEditingReservation] = useState<Reservation | null>(null);
@@ -960,6 +1039,14 @@ export default function ReservationPage() {
     Notes: '',
     PaymentStatus: 'UnPaid' as 'Paid' | 'UnPaid',
   });
+  const [inlineFieldErrors, setInlineFieldErrors] = useState<{
+    guestName?: string;
+    phone?: string;
+    date?: string;
+    slot?: string;
+    table?: string;
+    partySize?: string;
+  }>({});
   const {
     floors: reservationFloors,
     tables: inlineTables,
@@ -975,7 +1062,11 @@ export default function ReservationPage() {
   });
 
   const { data: reservations = [], isLoading } = useGetReservationsQuery();
-  const { data: allTablesResponse } = useGetAllTablesQuery();
+  const {
+    data: allTablesResponse,
+    isLoading: isLoadingAllTables,
+    isError: isAllTablesError,
+  } = useGetAllTablesQuery();
   const allTables = allTablesResponse?.data ?? [];
   const [createEmployeeReservation, { isLoading: isCreating }] =
     useCreateEmployeeReservationMutation();
@@ -1005,6 +1096,37 @@ export default function ReservationPage() {
         ? getSlotDurationMinutes(inlineTimeRange[0], inlineTimeRange[1])
         : undefined)
     : selectedForInline?.duration_minutes;
+  const floorMapDateTime =
+    inlineForm.Date_time && inlineTimeRange
+      ? `${inlineForm.Date_time}T${inlineTimeRange[0]}:00+05:30`
+      : '';
+  const {
+    data: floorMapResponse,
+    isFetching: isFetchingFloorMap,
+    isError: isFloorMapError,
+  } = useGetReservationFloorMapQuery(
+    {
+      floorId: inlineForm.Floor,
+      dateTime: floorMapDateTime,
+      durationMinutes: inlineDurationMinutes ?? 60,
+      partySize: Number(inlineForm.people_count) || 1,
+    },
+    {
+      skip:
+        selectedForInline != null ||
+        !inlineForm.Floor ||
+        !floorMapDateTime ||
+        (Number(inlineForm.people_count) || 0) < 1,
+    },
+  );
+  const apiFloorMapTables = (floorMapResponse?.tables ?? []) as unknown as Table[];
+  const floorMapTables = apiFloorMapTables.length > 0
+    ? apiFloorMapTables.filter((table: Table) =>
+        !inlineForm.Floor || Number(table.Floor_id) === Number(inlineForm.Floor),
+      )
+    : allTables.filter((table: Table) =>
+        !inlineForm.Floor || Number(table.Floor_id) === Number(inlineForm.Floor),
+      );
 
   useEffect(() => {
     if (selectedForInline || !reservationFloors.length) return;
@@ -1142,6 +1264,7 @@ export default function ReservationPage() {
     e.preventDefault();
 
     if (selectedForInline) {
+      setInlineFieldErrors({});
       handleUpdateReservation({
         id: selectedForInline.Reservations_id,
         people_count: Number(inlineForm.people_count),
@@ -1151,17 +1274,25 @@ export default function ReservationPage() {
       });
     } else {
       const guestName = inlineForm.title.trim();
+      const fieldErrors: typeof inlineFieldErrors = {};
+      setInlineFieldErrors({});
       if (guestName.length < 2 || guestName.length > GUEST_NAME_MAX_LENGTH) {
+        fieldErrors.guestName = t('Guest name must be between 2 and 100 characters.');
+        setInlineFieldErrors(fieldErrors);
         toast.error(t('Guest name must be between 2 and 100 characters.'), {
           style: toastStyle,
         });
         return;
       }
       if (!/^\d{10}$/.test(inlineForm.customer_mobile)) {
+        fieldErrors.phone = t('Enter a 10-digit contact number.');
+        setInlineFieldErrors(fieldErrors);
         toast.error(t('Enter a 10-digit contact number.'), { style: toastStyle });
         return;
       }
       if (!isReservationDateAllowed(inlineForm.Date_time)) {
+        fieldErrors.date = t('Select a reservation date within the next 10 days.');
+        setInlineFieldErrors(fieldErrors);
         toast.error(t('Select a reservation date within the next 10 days.'), {
           style: toastStyle,
         });
@@ -1173,6 +1304,8 @@ export default function ReservationPage() {
           slot.slot_type === inlineForm.slots,
       );
       if (!selectedGeneratedSlot) {
+        fieldErrors.slot = t('Select an available slot generated for this table and date.');
+        setInlineFieldErrors(fieldErrors);
         toast.error(t('Select an available slot generated for this table and date.'), {
           style: toastStyle,
         });
@@ -1187,16 +1320,24 @@ export default function ReservationPage() {
         (table: Table) => table.Table_id === Number(inlineForm.Table_id),
       );
       if (!selectedTable || selectedTable.Floor_id !== inlineForm.Floor) {
+        fieldErrors.table = t('Select a table from the selected floor.');
+        setInlineFieldErrors(fieldErrors);
         toast.error(t('Select a table from the selected floor.'), {
           style: toastStyle,
         });
         return;
       }
       if (!Number.isInteger(Number(inlineForm.people_count)) || Number(inlineForm.people_count) < 1) {
+        fieldErrors.partySize = t('Party size must be at least 1.');
+        setInlineFieldErrors(fieldErrors);
         toast.error(t('Party size must be at least 1.'), { style: toastStyle });
         return;
       }
       if (Number(inlineForm.people_count) > getTableCapacity(selectedTable)) {
+        fieldErrors.partySize = t('Selected table has {{capacity}} seats. Choose a table with more seats or reduce party size.', {
+          capacity: getTableCapacity(selectedTable),
+        });
+        setInlineFieldErrors(fieldErrors);
         toast.error(t('Selected table has {{capacity}} seats. Choose a table with more seats or reduce party size.', {
           capacity: getTableCapacity(selectedTable),
         }), {
@@ -1204,6 +1345,7 @@ export default function ReservationPage() {
         });
         return;
       }
+      setInlineFieldErrors(fieldErrors);
 
       const payload: CreateReservationPayload = {
         Reservations_online: false,
@@ -1237,6 +1379,8 @@ export default function ReservationPage() {
         return <span className="text-xs px-2 py-1 rounded-md border border-green-200 bg-green-50 text-green-700 font-medium">{t('Confirmed')}</span>;
       case 'Tomorrow':
         return <span className="text-xs px-2 py-1 rounded-md border border-blue-200 bg-blue-50 text-blue-700 font-medium">{t('Tomorrow')}</span>;
+      case 'Completed':
+        return <span className="text-xs px-2 py-1 rounded-md border border-gray-200 bg-gray-50 text-gray-600 font-medium">{t('Completed')}</span>;
       default:
         return <span className="text-xs px-2 py-1 rounded-md border border-orange-200 bg-orange-50 text-orange-700 font-medium">{t('Upcoming')}</span>;
     }
@@ -1258,7 +1402,7 @@ export default function ReservationPage() {
       <div className="flex flex-col lg:flex-row gap-10">
         {/* Left Column */}
         <div className="flex-1 flex flex-col gap-8">
-          
+
           {/* Reservation Queue */}
           <section>
             <h2 className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-4">
@@ -1280,13 +1424,25 @@ export default function ReservationPage() {
                   {t('No reservations yet. Create one to get started.')}
                 </div>
               ) : (
-                reservations.map((res, index) => {
+                reservations.map((res) => {
                   const isSelected = selectedForInline?._id === res._id;
-                  const mockStatus = index === 0 ? 'Upcoming' : index === 1 ? 'Upcoming' : index === 2 ? 'Tomorrow' : 'Confirmed';
+                  const reservationDate = getDateInputValue(res.Date_time);
+                  const today = toLocalDateString(new Date());
+                  const tomorrow = new Date();
+                  tomorrow.setDate(tomorrow.getDate() + 1);
+                  const tomorrowDate = toLocalDateString(tomorrow);
+                  const liveStatus =
+                    reservationDate === today
+                      ? 'Upcoming'
+                      : reservationDate === tomorrowDate
+                        ? 'Tomorrow'
+                        : reservationDate && reservationDate > today
+                          ? 'Confirmed'
+                          : 'Completed';
                   const reservationTable = allTables.find(
                     (table) => table.Table_id === res.Table_id,
                   );
-                  
+
                   return (
                     <div
                       key={res._id}
@@ -1300,10 +1456,10 @@ export default function ReservationPage() {
                         <h3 className="font-bold text-gray-900 text-sm">
                           {res.title || res.customer_name || t('Guest')} - {res.people_count} {t('guests')}
                         </h3>
-                        {getStatusBadge(mockStatus)}
+                        {getStatusBadge(liveStatus)}
                       </div>
                       <p className="text-xs text-gray-500">
-                        {formatReservationDateTime(res.Date_time)}{' '}
+                        {formatReservationDateTime(res.Date_time, i18n.resolvedLanguage || 'en')}{' '}
                         - {reservationTable
                           ? getTableLabel(reservationTable)
                           : `${t('Table')} ${res.Table_id}`} {res.Notes ? `- ${res.Notes}` : ''}
@@ -1373,8 +1529,15 @@ export default function ReservationPage() {
                     minLength={2}
                     maxLength={GUEST_NAME_MAX_LENGTH}
                     disabled={!!selectedForInline}
+                    aria-invalid={!!inlineFieldErrors.guestName}
+                    aria-describedby={inlineFieldErrors.guestName ? 'inline-reservation-guest-name-error' : undefined}
                     className="w-full border border-gray-300 rounded-md p-2 text-sm focus:outline-none focus:border-purple-500 disabled:bg-gray-50 disabled:text-gray-500 disabled:cursor-not-allowed"
                   />
+                  {inlineFieldErrors.guestName && (
+                    <p id="inline-reservation-guest-name-error" role="alert" className="mt-1 text-xs text-red-600">
+                      {inlineFieldErrors.guestName}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label htmlFor="inline-reservation-phone" className="block text-[11px] font-medium text-gray-600 mb-1">{t('Phone')}</label>
@@ -1393,10 +1556,16 @@ export default function ReservationPage() {
                     maxLength={PHONE_DIGIT_COUNT}
                     pattern="\d{10}"
                     disabled={!!selectedForInline}
-                    aria-describedby="inline-reservation-phone-help"
+                    aria-invalid={!!inlineFieldErrors.phone}
+                    aria-describedby={inlineFieldErrors.phone ? 'inline-reservation-phone-error' : 'inline-reservation-phone-help'}
                     className="w-full border border-gray-300 rounded-md p-2 text-sm focus:outline-none focus:border-purple-500 disabled:bg-gray-50 disabled:text-gray-500 disabled:cursor-not-allowed"
                   />
                   <p id="inline-reservation-phone-help" className="sr-only">{t('Enter a 10-digit contact number.')}</p>
+                  {inlineFieldErrors.phone && (
+                    <p id="inline-reservation-phone-error" role="alert" className="mt-1 text-xs text-red-600">
+                      {inlineFieldErrors.phone}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -1445,10 +1614,16 @@ export default function ReservationPage() {
                       slots_time: '',
                     }))}
                     disabled={!!selectedForInline}
-                    aria-describedby="inline-reservation-date-time-help"
+                    aria-invalid={!!inlineFieldErrors.date}
+                    aria-describedby={inlineFieldErrors.date ? 'inline-reservation-date-time-error' : 'inline-reservation-date-time-help'}
                     className="w-full border border-gray-300 rounded-md p-2 text-sm focus:outline-none focus:border-purple-500 disabled:bg-gray-50 disabled:text-gray-500 disabled:cursor-not-allowed"
                   />
                   <p id="inline-reservation-date-time-help" className="sr-only">{t('Select a reservation date within the next 10 days.')}</p>
+                  {inlineFieldErrors.date && (
+                    <p id="inline-reservation-date-time-error" role="alert" className="mt-1 text-xs text-red-600">
+                      {inlineFieldErrors.date}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label htmlFor="inline-reservation-party-size" className="block text-[11px] font-medium text-gray-600 mb-1">{t('Party Size')}</label>
@@ -1460,16 +1635,17 @@ export default function ReservationPage() {
                     required={!selectedForInline}
                     step={1}
                     value={inlineForm.people_count}
-                    aria-invalid={inlineExceedsTableCapacity}
-                    aria-describedby={inlineExceedsTableCapacity ? 'inline-reservation-party-size-error' : undefined}
+                    aria-invalid={inlineExceedsTableCapacity || !!inlineFieldErrors.partySize}
+                    aria-describedby={inlineExceedsTableCapacity || inlineFieldErrors.partySize ? 'inline-reservation-party-size-error' : undefined}
                     onChange={(e) => setInlineForm((p) => ({ ...p, people_count: Number(e.target.value) }))}
                     className="w-full border border-gray-300 rounded-md p-2 text-sm focus:outline-none focus:border-purple-500"
                   />
-                  {inlineExceedsTableCapacity && (
+                  {(inlineExceedsTableCapacity || inlineFieldErrors.partySize) && (
                     <p id="inline-reservation-party-size-error" role="alert" className="mt-1 text-xs text-red-600">
-                      {t('Selected table has {{capacity}} seats. Choose a table with more seats or reduce party size.', {
-                        capacity: getTableCapacity(selectedInlineTable),
-                      })}
+                      {inlineFieldErrors.partySize ||
+                        t('Selected table has {{capacity}} seats. Choose a table with more seats or reduce party size.', {
+                          capacity: selectedInlineTable ? getTableCapacity(selectedInlineTable) : 0,
+                        })}
                     </p>
                   )}
                 </div>
@@ -1503,7 +1679,8 @@ export default function ReservationPage() {
                       isInlineGeneratedSlotsError ||
                       inlineAvailableSlotsForDate.length === 0
                     }
-                    aria-describedby="inline-reservation-slot-help"
+                    aria-invalid={!!inlineFieldErrors.slot}
+                    aria-describedby={inlineFieldErrors.slot ? 'inline-reservation-slot-error' : 'inline-reservation-slot-help'}
                     className="w-full border border-gray-300 rounded-md p-2 text-sm focus:outline-none focus:border-purple-500 bg-white disabled:bg-gray-50"
                   >
                     <option value="-1">
@@ -1528,6 +1705,11 @@ export default function ReservationPage() {
                         ? t('No available generated slots for this table and date.')
                         : inlineForm.slots_time}
                   </p>
+                  {inlineFieldErrors.slot && (
+                    <p id="inline-reservation-slot-error" role="alert" className="mt-1 text-xs text-red-600">
+                      {inlineFieldErrors.slot}
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -1577,9 +1759,11 @@ export default function ReservationPage() {
                       }));
                     }}
                     disabled={isLoadingInlineTables || inlineTables.length === 0 || !inlineForm.Floor}
-                    aria-invalid={isInlineTableLoadError || (!isLoadingInlineTables && inlineForm.Floor > 0 && inlineTables.length === 0)}
+                    aria-invalid={!!inlineFieldErrors.table || isInlineTableLoadError || (!isLoadingInlineTables && inlineForm.Floor > 0 && inlineTables.length === 0)}
                     aria-describedby={
-                      isInlineTableLoadError
+                      inlineFieldErrors.table
+                        ? 'inline-reservation-table-error'
+                        : isInlineTableLoadError
                         ? 'inline-reservation-table-error'
                         : !isLoadingInlineTables && inlineForm.Floor > 0 && inlineTables.length === 0
                           ? 'inline-reservation-table-empty'
@@ -1594,7 +1778,11 @@ export default function ReservationPage() {
                       </option>
                     ))}
                   </select>
-                  {isInlineTableLoadError && <p id="inline-reservation-table-error" role="alert" className="mt-1 text-xs text-red-600">{t('Could not load tables for this floor.')}</p>}
+                  {(inlineFieldErrors.table || isInlineTableLoadError) && (
+                    <p id="inline-reservation-table-error" role="alert" className="mt-1 text-xs text-red-600">
+                      {inlineFieldErrors.table || t('Could not load tables for this floor.')}
+                    </p>
+                  )}
                   {!isLoadingInlineTables && !isInlineTableLoadError && inlineForm.Floor > 0 && inlineTables.length === 0 && (
                     <p id="inline-reservation-table-empty" className="mt-1 text-xs text-gray-500">{t('No tables are configured for this floor.')}</p>
                   )}
@@ -1637,80 +1825,88 @@ export default function ReservationPage() {
           </h2>
 
           <div className="grid grid-cols-4 gap-4">
-            {/* T1 */}
-            <div className="bg-[#EDE9FE] border-[1.5px] border-[#D8B4FE] rounded-2xl p-2 flex flex-col items-center justify-center w-full aspect-[137/85]">
-              <span className="font-bold text-gray-800 text-sm">T1</span>
-              <span className="text-[10px] text-[#9333EA] font-medium mt-1">{t('Occupied')}</span>
-            </div>
+            {isFetchingFloorMap || isLoadingAllTables ? (
+              <div className="col-span-4 py-10 text-center text-sm text-gray-500">
+                {t('Loading...')}
+              </div>
+            ) : isFloorMapError || isAllTablesError ? (
+              <div className="col-span-4 py-10 text-center text-sm text-red-600">
+                {t('Could not load tables for this floor.')}
+              </div>
+            ) : floorMapTables.length === 0 ? (
+              <div className="col-span-4 py-10 text-center text-sm text-gray-500">
+                {t('No tables are configured for this floor.')}
+              </div>
+            ) : (
+              floorMapTables.map((table: Table) => {
+                const selectedDate =
+                  getDateInputValue(inlineForm.Date_time) ||
+                  toLocalDateString(new Date());
+                const status = getFloorMapTableStatus(table, reservations, selectedDate);
+                const matchingReservation = reservations.find((reservation) =>
+                  Number(reservation.Table_id) === Number(table.Table_id) &&
+                  reservation.Status !== false &&
+                  (!selectedDate || getDateInputValue(reservation.Date_time) === selectedDate),
+                );
+                const reservationTime = matchingReservation?.slots_time
+                  ? matchingReservation.slots_time.split(' - ')[0]
+                  : matchingReservation?.Date_time
+                    ? new Date(matchingReservation.Date_time).toLocaleTimeString(i18n.resolvedLanguage || 'en', {
+                        hour: 'numeric',
+                        minute: '2-digit',
+                      })
+                    : '';
 
-            {/* T2 */}
-            <div className="bg-[#ECFDF5] border-[1.5px] border-[#86EFAC] rounded-2xl p-2 flex flex-col items-center justify-center w-full aspect-[137/85]">
-              <span className="font-bold text-gray-800 text-sm">T2</span>
-              <span className="text-[10px] text-[#16A34A] font-medium mt-1">{t('Free')}</span>
-            </div>
+                const style =
+                  status === 'Free'
+                    ? {
+                        card: 'bg-[#ECFDF5] border-[#86EFAC]',
+                        text: 'text-[#16A34A]',
+                      }
+                    : status === 'Reserved'
+                      ? {
+                          card: 'bg-[#DDEDFF] border-[#93C5FD]',
+                          text: 'text-[#2563EB]',
+                        }
+                      : {
+                          card: 'bg-[#EDE9FE] border-[#D8B4FE]',
+                          text: 'text-[#9333EA]',
+                        };
 
-            {/* T3 */}
-            <div className="bg-[#EDE9FE] border-[1.5px] border-[#D8B4FE] rounded-2xl p-2 flex flex-col items-center justify-center w-full aspect-[137/85]">
-              <span className="font-bold text-gray-800 text-sm">T3</span>
-              <span className="text-[10px] text-[#9333EA] font-medium mt-1">{t('Occupied')}</span>
-            </div>
-
-            {/* T4 */}
-            <div className="bg-[#DDEDFF] border-[1.5px] border-[#93C5FD] rounded-2xl p-2 flex flex-col items-center justify-center w-full aspect-[137/85]">
-              <span className="font-bold text-gray-800 text-sm">T4</span>
-              <span className="text-[10px] text-[#2563EB] font-medium mt-1">{t('Reserved')}</span>
-              <span className="text-[10px] text-[#2563EB]">7:30 PM</span>
-            </div>
-
-            {/* T5 */}
-            <div className="bg-[#EDE9FE] border-[1.5px] border-[#D8B4FE] rounded-2xl p-2 flex flex-col items-center justify-center w-full aspect-[137/85]">
-              <span className="font-bold text-gray-800 text-sm">T5</span>
-              <span className="text-[10px] text-[#9333EA] font-medium mt-1">{t('Occupied')}</span>
-            </div>
-
-            {/* T6 */}
-            <div className="bg-[#ECFDF5] border-[1.5px] border-[#86EFAC] rounded-2xl p-2 flex flex-col items-center justify-center w-full aspect-[137/85]">
-              <span className="font-bold text-gray-800 text-sm">T6</span>
-              <span className="text-[10px] text-[#16A34A] font-medium mt-1">{t('Free')}</span>
-            </div>
-
-            {/* T7 */}
-            <div className="bg-[#ECFDF5] border-[1.5px] border-[#86EFAC] rounded-2xl p-2 flex flex-col items-center justify-center w-full aspect-[137/85]">
-              <span className="font-bold text-gray-800 text-sm">T7</span>
-              <span className="text-[10px] text-[#16A34A] font-medium mt-1">{t('Free')}</span>
-            </div>
-
-            {/* T8 */}
-            <div className="bg-[#DDEDFF] border-[1.5px] border-[#93C5FD] rounded-2xl p-2 flex flex-col items-center justify-center w-full aspect-[137/85]">
-              <span className="font-bold text-gray-800 text-sm">T8</span>
-              <span className="text-[10px] text-[#2563EB] font-medium mt-1">{t('Reserved')}</span>
-              <span className="text-[10px] text-[#2563EB]">8:30 PM</span>
-            </div>
-
-            {/* T9 */}
-            <div className="bg-[#ECFDF5] border-[1.5px] border-[#86EFAC] rounded-2xl p-2 flex flex-col items-center justify-center w-full aspect-[137/85]">
-              <span className="font-bold text-gray-800 text-sm">T9</span>
-              <span className="text-[10px] text-[#16A34A] font-medium mt-1">{t('Free')}</span>
-            </div>
-
-            {/* T10 */}
-            <div className="bg-[#EDE9FE] border-[1.5px] border-[#D8B4FE] rounded-2xl p-2 flex flex-col items-center justify-center w-full aspect-[137/85]">
-              <span className="font-bold text-gray-800 text-sm">T10</span>
-              <span className="text-[10px] text-[#9333EA] font-medium mt-1">{t('Occupied')}</span>
-            </div>
-
-            {/* T11 */}
-            <div className="bg-[#DDEDFF] border-[1.5px] border-[#93C5FD] rounded-2xl p-2 flex flex-col items-center justify-center w-full aspect-[137/85]">
-              <span className="font-bold text-gray-800 text-sm">T11</span>
-              <span className="text-[10px] text-[#2563EB] font-medium mt-1">{t('Reserved')}</span>
-              <span className="text-[10px] text-[#2563EB]">10:30 PM</span>
-            </div>
-
-            {/* T12 */}
-            <div className="bg-[#EDE9FE] border-[1.5px] border-[#D8B4FE] rounded-2xl p-2 flex flex-col items-center justify-center w-full aspect-[137/85]">
-              <span className="font-bold text-gray-800 text-sm">T12</span>
-              <span className="text-[10px] text-[#9333EA] font-medium mt-1">{t('Occupied')}</span>
-            </div>
+                return (
+                  <button
+                    type="button"
+                    key={table.Table_id}
+                    onClick={() => {
+                      if (table.available === false || status === 'Occupied') return;
+                      setInlineForm((previous) => ({
+                        ...previous,
+                        Floor: table.Floor_id,
+                        Table_id: table.Table_id,
+                        Capacity_count: getTableCapacity(table),
+                        Date_time: '',
+                        slots: '',
+                        slots_time: '',
+                      }));
+                    }}
+                    disabled={table.available === false || status === 'Occupied'}
+                    className={`${style.card} border-[1.5px] rounded-2xl p-2 flex flex-col items-center justify-center w-full aspect-[137/85] transition-all enabled:hover:scale-[1.02] enabled:hover:shadow-sm disabled:cursor-not-allowed`}
+                  >
+                    <span className="font-bold text-gray-800 text-sm">
+                      {getFloorMapTableLabel(table)}
+                    </span>
+                    <span className={`${style.text} text-[10px] font-medium mt-1`}>
+                      {t(status)}
+                    </span>
+                    {status === 'Reserved' && reservationTime && (
+                      <span className={`${style.text} text-[10px]`}>
+                        {reservationTime}
+                      </span>
+                    )}
+                  </button>
+                );
+              })
+            )}
           </div>
         </div>
       </div>

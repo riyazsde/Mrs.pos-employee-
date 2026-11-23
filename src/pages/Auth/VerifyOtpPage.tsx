@@ -6,6 +6,7 @@ import LeftPanel from '@/components/common/LeftPanel';
 import TriaxxLogoImg from '@/assets/LOGOPlande.svg';
 import EyeIconImg from '@/assets/eye_icon.svg';
 import EyeSlashIconImg from '@/assets/eye-password-hide.svg';
+import { useTranslation } from 'react-i18next';
 
 // ============================================================================
 // LOCAL API HELPER (Bypasses RTK Query entirely to avoid middleware crashes)
@@ -57,6 +58,7 @@ const verifyOtpApi = async (args: VerifyOtpArgs) => {
 const OTP_LENGTH = 8;
 
 const VerifyOtpPage: React.FC = () => {
+  const { t } = useTranslation();
   const [otp, setOtp] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -73,7 +75,7 @@ const VerifyOtpPage: React.FC = () => {
   // Guard: If user refreshes the page, state is lost. Send them back.
   useEffect(() => {
     if (!email) {
-      toast.error('Session expired. Please request a new OTP.');
+      toast.error(t("Session expired. Please request a new OTP."));
       navigate('/forgot-password', { replace: true });
     }
   }, [email, navigate]);
@@ -84,19 +86,19 @@ const VerifyOtpPage: React.FC = () => {
 
     // 1. Client-side Validation
     if (!email) {
-      setError('Session expired. Please restart the flow.');
+      setError(t("Session expired. Please restart the flow."));
       return;
     }
     if (otp.length !== OTP_LENGTH) {
-      setError(`Please enter the ${OTP_LENGTH}-digit OTP.`);
+      setError(t('Please enter the {{length}}-digit OTP.', { length: OTP_LENGTH }));
       return;
     }
     if (newPassword.length < 8) {
-      setError('Password must be at least 8 characters long.');
+      setError(t("Password must be at least 8 characters long."));
       return;
     }
     if (newPassword !== confirmPassword) {
-      setError('Passwords do not match. Please check both fields.');
+      setError(t("Passwords do not match. Please check both fields."));
       return;
     }
 
@@ -109,7 +111,7 @@ const VerifyOtpPage: React.FC = () => {
       succeeded = true;
     } catch (err: any) {
       console.error('verify-otp failed:', err);
-      const msg = err.message || 'Invalid or expired OTP.';
+      const msg = err.message || t('Invalid or expired OTP.');
       setError(msg);
       toast.error(msg, { duration: 5000 });
     } finally {
@@ -118,7 +120,7 @@ const VerifyOtpPage: React.FC = () => {
 
     // 3. Navigation and Success Toast
     if (succeeded) {
-      toast.success('Password reset successfully!', { duration: 4000 });
+      toast.success(t("Password reset successfully!"), { duration: 4000 });
       navigate('/password-updated', { replace: true });
     }
   };
@@ -133,16 +135,18 @@ const VerifyOtpPage: React.FC = () => {
 
         <div className="w-full lg:w-2/5 lg:p-10 xl:px-20 flex flex-col justify-center">
           <div className="flex justify-between items-center mb-12">
-            <h2 className="text-xl lg:text-2xl font-bold">Sign in</h2>
-            <img src={TriaxxLogoImg} alt="TRIAXX Logo" className="h-6 lg:h-8" />
+            <h2 className="text-xl lg:text-2xl font-bold">{t("Sign in")}</h2>
+            <img src={TriaxxLogoImg} alt={t("TRIAXX Logo")} className="h-6 lg:h-8" />
           </div>
 
           <div className="text-center mb-8">
             <h3 className="text-2xl lg:text-[32px] font-bold">
-              Verify OTP &amp; Set Password
+
+              {t("Verify OTP & Set Password")}
             </h3>
             <p className="text-sm text-[#000000CC] mt-2 font-normal">
-              Enter the code sent to your email and choose a new password
+
+              {t("Enter the code sent to your email and choose a new password")}
             </p>
             {email && (
               <p className="font-bold text-sm text-black mt-1">{email}</p>
@@ -152,7 +156,8 @@ const VerifyOtpPage: React.FC = () => {
           <form onSubmit={handleVerifyOtp} className="space-y-4">
             <div>
               <label htmlFor="otp" className="block text-sm font-medium mb-1">
-                Enter OTP
+
+                {t("Enter OTP")}
               </label>
               <input
                 id="otp"
@@ -164,7 +169,7 @@ const VerifyOtpPage: React.FC = () => {
                 onChange={(e) =>
                   setOtp(e.target.value.replace(/\D/g, '').slice(0, OTP_LENGTH))
                 }
-                placeholder="Enter OTP here"
+                placeholder={t("Enter OTP here")}
                 className="w-full px-4 py-3 bg-[linear-gradient(180deg,rgba(106,27,154,0.1)_0%,rgba(211,47,47,0.1)_100%)] border-transparent rounded-lg focus:ring-1 focus:ring-purple-600 text-sm placeholder-gray-400"
                 required
               />
@@ -172,7 +177,8 @@ const VerifyOtpPage: React.FC = () => {
 
             <div>
               <label htmlFor="newPassword" className="block text-sm font-medium mb-1">
-                New Password
+
+                {t("New Password")}
               </label>
               <div className="relative">
                 <input
@@ -180,7 +186,7 @@ const VerifyOtpPage: React.FC = () => {
                   type={showNew ? 'text' : 'password'}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Enter new password"
+                  placeholder={t("Enter new password")}
                   className={`w-full px-4 py-3 bg-[linear-gradient(180deg,rgba(106,27,154,0.1)_0%,rgba(211,47,47,0.1)_100%)] border-transparent rounded-lg focus:ring-1 focus:ring-purple-600 focus:bg-white text-sm placeholder-gray-400 ${
                     passwordsMismatch ? 'border-red-500 ring-1 ring-red-500' : ''
                   }`}
@@ -193,7 +199,7 @@ const VerifyOtpPage: React.FC = () => {
                 >
                   <img
                     src={showNew ? EyeSlashIconImg : EyeIconImg}
-                    alt="Toggle password visibility"
+                    alt={t("Toggle password visibility")}
                     className="w-5 h-5"
                   />
                 </button>
@@ -202,7 +208,8 @@ const VerifyOtpPage: React.FC = () => {
 
             <div>
               <label htmlFor="confirmPassword" className="block text-sm font-medium mb-1">
-                Confirm Password
+
+                {t("Confirm Password")}
               </label>
               <div className="relative">
                 <input
@@ -210,7 +217,7 @@ const VerifyOtpPage: React.FC = () => {
                   type={showConfirm ? 'text' : 'password'}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Confirm new password"
+                  placeholder={t("Confirm new password")}
                   className={`w-full px-4 py-3 bg-[linear-gradient(180deg,rgba(106,27,154,0.1)_0%,rgba(211,47,47,0.1)_100%)] border-transparent rounded-lg focus:ring-1 focus:ring-purple-600 focus:bg-white text-sm placeholder-gray-400 ${
                     passwordsMismatch ? 'border-red-500 ring-1 ring-red-500' : ''
                   }`}
@@ -223,13 +230,13 @@ const VerifyOtpPage: React.FC = () => {
                 >
                   <img
                     src={showConfirm ? EyeSlashIconImg : EyeIconImg}
-                    alt="Toggle password visibility"
+                    alt={t("Toggle password visibility")}
                     className="w-5 h-5"
                   />
                 </button>
               </div>
               {passwordsMismatch && (
-                <p className="text-xs text-red-500 mt-1">Passwords do not match</p>
+                <p className="text-xs text-red-500 mt-1">{t("Passwords do not match")}</p>
               )}
             </div>
 
@@ -240,7 +247,7 @@ const VerifyOtpPage: React.FC = () => {
               disabled={isLoading || otp.length !== OTP_LENGTH || passwordsMismatch}
               className="w-full bg-primary text-white font-semibold py-3 px-4 rounded-lg shadow-md hover:opacity-90 disabled:opacity-70 mt-2"
             >
-              {isLoading ? 'Resetting...' : 'Reset Password'}
+              {isLoading ? t("Resetting...") : t("Reset Password")}
             </button>
           </form>
 
@@ -248,7 +255,8 @@ const VerifyOtpPage: React.FC = () => {
             to="/forgot-password"
             className="mt-4 w-full text-center border border-[#6A1B9A] text-transparent bg-clip-text bg-gradient-to-r from-[#6A1B9A] to-[#D32F2F] font-semibold py-3 px-4 rounded-lg hover:opacity-90"
           >
-            Back
+
+            {t("Back")}
           </Link>
         </div>
       </div>

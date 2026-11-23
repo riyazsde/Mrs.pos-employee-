@@ -10,7 +10,6 @@ import { useNavigate } from 'react-router-dom';
 import { teamChatTrainingSteps } from '@/walkthrough/steps';
 import Loader from '@/components/Loader';
 import {
-  getOrderCreatedAt,
   getOrderFulfillmentType,
   getOrderHistoryBreakdown,
   getOrderTableContext,
@@ -47,7 +46,7 @@ import OrderSummaryModal from './OrderSummaryModal';
 // Helper Functions
 // ============================================================
 
-const getDateRange = (filter: string) => {
+const getDateRange = (filter: string, customStart = '', customEnd = '') => {
   const today = new Date();
   const formatDate = (date: Date) => {
     const year = date.getFullYear();
@@ -67,6 +66,12 @@ const getDateRange = (filter: string) => {
     const start = new Date(today);
     start.setDate(start.getDate() - 30);
     return { start_date: formatDate(start), end_date: formatDate(today) };
+  }
+  if (filter === 'Custom Range' && customStart && customEnd) {
+    return {
+      start_date: customStart,
+      end_date: customEnd >= customStart ? customEnd : customStart,
+    };
   }
   return null;
 };
@@ -105,6 +110,8 @@ const OrderHistory = () => {
   // Filter and tab logic
   const [showDateDropdown, setShowDateDropdown] = useState(false);
   const [dateFilter, setDateFilter] = useState('Today');
+  const [customStartDate, setCustomStartDate] = useState('');
+  const [customEndDate, setCustomEndDate] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const navigate = useNavigate();
 
@@ -122,7 +129,7 @@ const OrderHistory = () => {
     activeTraining === 'order' &&
     walkthroughSteps[walkthroughStep]?.selector === '.order-history-date-dropdown';
 
-  const dateRange = getDateRange(dateFilter);
+  const dateRange = getDateRange(dateFilter, customStartDate, customEndDate);
   const page = 1;
   const limit = 100;
 
@@ -210,19 +217,6 @@ const OrderHistory = () => {
   // The new API returns an array directly in `data.data`
   let orders = Array.isArray(data?.data) ? data.data : (data?.data?.orders || []);
   let timePeriod = dateFilter ? dateFilter.toLowerCase() : 'all time';
-
-  if (dateRange) {
-    orders = orders.filter((order: OrderHistoryRecord) => {
-      const createdAt = getOrderCreatedAt(order);
-      if (!createdAt) return false;
-      const localDate = [
-        createdAt.getFullYear(),
-        String(createdAt.getMonth() + 1).padStart(2, '0'),
-        String(createdAt.getDate()).padStart(2, '0'),
-      ].join('-');
-      return localDate >= dateRange.start_date && localDate <= dateRange.end_date;
-    });
-  }
 
   // Client-side fallback filtering
   if (statusFilter) {
@@ -329,7 +323,7 @@ const OrderHistory = () => {
               </svg>
             </div>
             {(showDateDropdown || showTrainingDateDropdown) && (
-              <div className="order-history-date-dropdown absolute right-0 mt-2 w-40 bg-white rounded-lg shadow-lg z-20 p-1 border border-gray-100">
+              <div className="order-history-date-dropdown absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-lg z-20 p-2 border border-gray-100">
                 {['Today', 'Last Week', 'Last Month', 'Reset'].map((option) => (
                   <button
                     key={option}
@@ -343,6 +337,39 @@ const OrderHistory = () => {
                     {t(option)}
                   </button>
                 ))}
+                <div className="mt-2 border-t border-gray-100 pt-2 px-1">
+                  <label className="block text-[11px] font-semibold text-gray-500 mb-1">
+                    {t('Custom Range')}
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="date"
+                      aria-label={t('Start date')}
+                      value={customStartDate}
+                      onChange={(event) => setCustomStartDate(event.target.value)}
+                      className="min-w-0 rounded border border-gray-200 px-2 py-1 text-[11px]"
+                    />
+                    <input
+                      type="date"
+                      aria-label={t('End date')}
+                      value={customEndDate}
+                      min={customStartDate || undefined}
+                      onChange={(event) => setCustomEndDate(event.target.value)}
+                      className="min-w-0 rounded border border-gray-200 px-2 py-1 text-[11px]"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!customStartDate || !customEndDate}
+                    onClick={() => {
+                      setDateFilter('Custom Range');
+                      setShowDateDropdown(false);
+                    }}
+                    className="mt-2 w-full rounded bg-[#8E24AA] py-1.5 text-[12px] font-semibold text-white disabled:opacity-50"
+                  >
+                    {t('Apply')}
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -421,7 +448,7 @@ const OrderHistory = () => {
             <div className="flex items-center justify-center w-full min-h-[60vh]">
                  <Loader />
             </div>
-           
+
           ) : isError || orders.length === 0 ? (
             <div className="flex items-center justify-center py-20">
               <div className="text-center">
@@ -482,11 +509,11 @@ const OrderHistory = () => {
           }}
           onChoosePaymentOption={() => {
             if (isOrderPaid(selectedOrder)) {
-              toast.error('This order is already paid.');
+              toast.error(t("This order is already paid."));
               return;
             }
             if (orderDetailLoading || orderDetailError) {
-              toast.error('Could not verify the payment status. Please refresh the order and try again.');
+              toast.error(t("Could not verify the payment status. Please refresh the order and try again."));
               return;
             }
             setShowSummaryModal(false);
@@ -503,7 +530,7 @@ const OrderHistory = () => {
         onConfirm={async (method: PaymentSelection) => {
           if (!selectedOrder || isOrderPaid(selectedOrder)) {
             setShowPaymentModal(false);
-            toast.error('This order is already paid.');
+            toast.error(t("This order is already paid."));
             return;
           }
           if (selectedOrder?.orderId) {
@@ -625,7 +652,7 @@ const OrderHistory = () => {
                   toast.error(
                     error instanceof Error
                       ? error.message
-                      : 'Could not clear the saved split-payment retry data.',
+                      : t("Could not clear the saved split-payment retry data."),
                   );
                 }
 
@@ -743,7 +770,7 @@ const OrderHistory = () => {
 
       <SuccessModal
         open={showSuccessModal}
-        title="Payment Received Successfully!"
+        title={t("Payment Received Successfully!")}
         subtitle="Your payment has been processed and the order has been updated."
         buttonText="Back to Order History"
         onButtonClick={() => {

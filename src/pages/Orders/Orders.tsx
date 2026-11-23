@@ -73,11 +73,11 @@ const PaymentReceivedModal = ({
   return (
     <div className="payment-done-modal fixed inset-0 bg-black/40 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
       <div className="relative bg-white rounded-3xl w-[460px] shadow-2xl flex flex-col items-center p-8 animate-in fade-in zoom-in-95 duration-200">
-        
-        <button 
-          onClick={onClose} 
+
+        <button
+          onClick={onClose}
           className="absolute top-5 right-5 p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-full transition-colors"
-          aria-label="Close"
+          aria-label={t("Close")}
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <path d="M18 6L6 18M6 6l12 12" />
@@ -104,11 +104,11 @@ const PaymentReceivedModal = ({
 
         <div className="flex flex-col items-center gap-2 mb-8">
           <p className="text-[15px] font-semibold text-gray-800">
-            {t("Amount")}: {total.toLocaleString()} XOF
+            {t("Amount")}: {total.toLocaleString()}  {t("XOF")}
           </p>
-          <p className="text-[15px] font-semibold text-gray-800">{t("Method")}: Mobile Money</p>
+          <p className="text-[15px] font-semibold text-gray-800">{t("Method")}{t(": Mobile Money")}</p>
           <p className="text-[15px] font-semibold text-gray-800">
-            {t("Reference")}: MOMO-{orderId?.slice(-6) || "889322"}
+            {t("Reference")}{t(": MOMO-")}{orderId?.slice(-6) || "889322"}
           </p>
         </div>
 
@@ -167,7 +167,7 @@ const ReceiptModal = ({
     if (orderId) {
       try {
         const response = await triggerPdf(orderId).unwrap();
-        
+
         // Handle both standard URL strings and Blob responses
         if (typeof response === "string") {
           window.open(response, '_blank');
@@ -219,7 +219,7 @@ const ReceiptModal = ({
                 <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider mb-1">
                   {t("Total Payment")}
                 </p>
-                <p className="text-2xl font-bold text-gray-900">{total.toLocaleString()} XOF</p>
+                <p className="text-2xl font-bold text-gray-900">{total.toLocaleString()}  {t("XOF")}</p>
               </div>
 
               <div className="w-full border-t border-gray-100 pt-4 mb-4">
@@ -229,7 +229,7 @@ const ReceiptModal = ({
                     className="flex justify-between gap-3 text-xs text-gray-700 py-1"
                   >
                     <span>{item.quantity} x {item.name} ({item.size || "M"})</span>
-                    <span>{(item.price * item.quantity).toLocaleString()} XOF</span>
+                    <span>{(item.price * item.quantity).toLocaleString()}  {t("XOF")}</span>
                   </div>
                 ))}
               </div>
@@ -353,7 +353,7 @@ const Orders: React.FC = () => {
   const [createPosOrderPaymentLink] = useCreatePosOrderPaymentLinkMutation();
   const [cancelPosOrderPayment] = useCancelPosOrderPaymentMutation();
   const [cancelOrder] = useCancelOrderMutation();
-  
+
   // ✅ FIXED: Used the Lazy trigger correctly
   const [triggerGetPdf] = useLazyGetOrderPdfUrlQuery();
   const [triggerGetOrderById] = useLazyGetOrderByIdQuery();
@@ -406,7 +406,7 @@ const Orders: React.FC = () => {
     if (isFetchingTypes || isFetchingItems) return;
 
     const availableValues = categories.map(c => c.value);
-    
+
     if (selectedCategory === "all") return;
 
     if (!availableValues.includes(selectedCategory)) {
@@ -510,7 +510,15 @@ const Orders: React.FC = () => {
     : currentOrder?.items || [];
   const subTotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const tax = Math.round(subTotal * 0.06);
-  const total = currentOrder?.serverTotal ?? subTotal + tax;
+  const isSettledOrder =
+    currentOrder?.orderStatus === "Completed" ||
+    currentOrder?.orderStatus === "Served" ||
+    currentOrder?.paymentStatus === "Success" ||
+    currentOrder?.paymentStatus === "Paid";
+  const calculatedTotal = subTotal + tax;
+  const total = isSettledOrder && currentOrder?.serverTotal != null
+    ? currentOrder.serverTotal
+    : calculatedTotal;
 
   const isOrderPaid =
     !isOrderTrainingPreview &&
@@ -537,7 +545,7 @@ const Orders: React.FC = () => {
 
   const groupedItems = useMemo(() => {
     const groups: Record<string, OrderItem[]> = {};
-    items.forEach((item: any) => { 
+    items.forEach((item: any) => {
       const cat = item.itemTypeName || "General";
       if (!groups[cat]) groups[cat] = [];
       groups[cat].push(item);
@@ -608,28 +616,27 @@ const Orders: React.FC = () => {
     size,
     variantId,
   }: {
-    addons: string[];
+    addons: { id: number; name: string; price: number }[];
     note: string;
     size: string;
     variantId?: number;
   }) => {
     if (!modalItem) return;
-    const addonPrice = 20;
-    const totalAddonPrice = addons.length * addonPrice;
+    const totalAddonPrice = addons.reduce((sum, addon) => sum + addon.price, 0);
 
     const customizedItem = {
       ...modalItem,
       price: modalItem.price + totalAddonPrice,
       size,
       ...(variantId != null ? { variantId } : {}),
-      addOns: addons.map((name, index) => ({
-        id: String(index),
-        name,
-        price: addonPrice,
+      addOns: addons.map((addon) => ({
+        id: String(addon.id),
+        name: addon.name,
+        price: addon.price,
       })),
       notes: note,
     };
-    
+
     addItemToOrder(customizedItem);
     setShowAddonModal(false);
     showToast(`${modalItem.name} ${t("added to order!")}`, "success");
@@ -685,6 +692,9 @@ const Orders: React.FC = () => {
           item_id: Number(i.itemId),
           item_Quentry: i.quantity,
           item_size: i.size || "M",
+          ...(i.addOns?.[0] && Number.isSafeInteger(Number(i.addOns[0].id)) && Number(i.addOns[0].id) > 0
+            ? { item_Addons_id: Number(i.addOns[0].id) }
+            : {}),
           ...(i.variantId != null ? { item_Variants_id: i.variantId } : {}),
           item_note: i.notes || "",
           item_status: "Preparing",
@@ -940,7 +950,7 @@ const Orders: React.FC = () => {
       try {
         showToast(t("Fetching PDF receipt..."), "info");
         const response = await triggerGetPdf(orderId).unwrap();
-        
+
         // Handle both standard URL strings and Blob responses
         if (typeof response === "string") {
           window.open(response, '_blank');
@@ -951,7 +961,7 @@ const Orders: React.FC = () => {
           const url = (response as any)?.url || (response as any)?.data;
           if (url) window.open(url, '_blank');
         }
-        
+
         showToast(t("PDF opened successfully!"), "success");
         return;
       } catch (err) {
@@ -959,7 +969,7 @@ const Orders: React.FC = () => {
         showToast(t("Failed to open PDF. Trying standard print."), "error");
       }
     }
-    
+
     // Fallback
     showToast(t("Sending receipt to printer..."), "info");
     setTimeout(() => showToast(t("Receipt printed successfully!"), "success"), 1500);
@@ -971,7 +981,7 @@ const Orders: React.FC = () => {
     setShowKitchenSuccess(false);
     setShowPaymentReceivedModal(false);
     setShowReceiptModal(false);
-    
+
     // We DO NOT call resetOrder() here so the Success Panel stays visible.
     // If the order is not paid (e.g. closed from Kitchen Modal), then we reset.
     if (!currentOrder || currentOrder.orderStatus !== "Completed") {
@@ -1040,7 +1050,7 @@ const Orders: React.FC = () => {
       <div className="flex gap-6 h-[calc(100vh-140px)]">
         {/* LEFT PANEL */}
         <div className="flex-1 bg-white shadow-[0px_0px_15px_8.5px_#0000001A] rounded-[32px] p-6 flex flex-col overflow-hidden">
-          
+
           {/* Categories */}
           <div className="bg-[#F1F1F1] rounded-full px-2 py-1.5 flex items-center gap-1 mb-6 overflow-x-auto no-scrollbar w-fit max-w-full">
             {categories.map((c) => {
@@ -1070,12 +1080,12 @@ const Orders: React.FC = () => {
               aria-live="polite"
             >
               <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="font-medium text-slate-500">Search results for</span>
+                <span className="font-medium text-slate-500">{t("Search results for")}</span>
                 <span className="rounded-full bg-white px-3 py-1 font-semibold text-slate-800 shadow-sm">
                   “{searchQuery}”
                 </span>
                 <span className="text-slate-500">
-                  {filteredItems.length} {filteredItems.length === 1 ? "item" : "items"}
+                  {filteredItems.length} {filteredItems.length === 1 ? t("item") : t("items")}
                 </span>
               </div>
               <button
@@ -1083,7 +1093,8 @@ const Orders: React.FC = () => {
                 onClick={() => navigate("/orders", { replace: true })}
                 className="rounded-lg px-3 py-1.5 text-sm font-semibold text-fuchsia-800 transition hover:bg-white/80"
               >
-                Clear search
+
+                {t("Clear search")}
               </button>
             </div>
           )}
@@ -1106,16 +1117,18 @@ const Orders: React.FC = () => {
                 <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-fuchsia-50 text-2xl text-fuchsia-700">
                   <span aria-hidden="true">⌕</span>
                 </div>
-                <h2 className="text-lg font-semibold text-slate-900">No matching menu items</h2>
+                <h2 className="text-lg font-semibold text-slate-900">{t("No matching menu items")}</h2>
                 <p className="mt-1 max-w-sm text-sm text-slate-500">
-                  Try a different item name or check your spelling.
+
+                  {t("Try a different item name or check your spelling.")}
                 </p>
                 <button
                   type="button"
                   onClick={() => navigate("/orders", { replace: true })}
                   className="mt-4 rounded-xl bg-gradient-to-r from-[#6a1b9a] to-[#c02670] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:brightness-105"
                 >
-                  Browse all items
+
+                  {t("Browse all items")}
                 </button>
               </div>
             ) : (
@@ -1138,7 +1151,7 @@ const Orders: React.FC = () => {
                   >
                     <img src={item.image} alt={item.name} className="w-20 h-20 rounded-[12px] object-contain mb-2" />
                     <div className="text-sm font-bold text-center line-clamp-1">{item.name}</div>
-                    <div className="text-xs text-gray-500">{item.price} XOF</div>
+                    <div className="text-xs text-gray-500">{item.price}  {t("XOF")}</div>
                   </div>
                 ))}
               </div>
@@ -1162,7 +1175,7 @@ const Orders: React.FC = () => {
               </div>
               <div className="flex flex-col items-center justify-center flex-1 py-8">
                 <div className="rounded-full p-6 mb-6">
-                  <img src={successIcon} alt="success" className="w-24 h-24" />
+                  <img src={successIcon} alt={t("success")} className="w-24 h-24" />
                 </div>
               </div>
               <button
@@ -1271,11 +1284,11 @@ const Orders: React.FC = () => {
                           <div className="flex-1 pl-2 pr-2">
                             <div className="text-[13px] font-bold text-gray-900 leading-tight">{item.name}</div>
                             <div className="text-[10px] text-gray-500 mt-0.5">
-                              {t("Item")}: {baseUnitPrice.toLocaleString()} XOF {t("each")}
+                              {t("Item")}: {baseUnitPrice.toLocaleString()}  {t("XOF")} {t("each")}
                             </div>
                             {item.addOns?.map((addon) => (
                               <div key={addon.id} className="text-[10px] text-gray-500">
-                                + {addon.name}: {Number(addon.price || 0).toLocaleString()} XOF {t("each")}
+                                + {addon.name}: {Number(addon.price || 0).toLocaleString()}  {t("XOF")} {t("each")}
                               </div>
                             ))}
                             {item.variantId != null && item.size && (
@@ -1283,7 +1296,7 @@ const Orders: React.FC = () => {
                                 {t("Size")}: {item.size}
                               </div>
                             )}
-                            
+
                             {/* Notes (e.g., No onions) */}
                             {item.notes && (
                               <div className="text-[10px] text-gray-500">
@@ -1293,13 +1306,13 @@ const Orders: React.FC = () => {
                           </div>
                           <div className="w-10 text-center text-[12px] font-medium text-gray-700">{item.size || 'M'}</div>
                           <div className="w-16 text-right text-[12px] font-bold text-gray-900">
-                            {(item.price * item.quantity).toLocaleString()} XOF
+                            {(item.price * item.quantity).toLocaleString()}  {t("XOF")}
                           </div>
                         </div>
 
                         {/* Quantity Controls & Trash */}
                         <div className="flex justify-end items-center gap-2 mt-2">
-                          
+
                           {/* "Allergy" Tag placeholder for visual match */}
                           <span className="text-[9px] font-bold text-red-500 bg-red-50 px-1.5 py-0.5 rounded border border-red-100 flex-1 max-w-fit">{t("Allergy")}</span>
 
@@ -1339,18 +1352,18 @@ const Orders: React.FC = () => {
               <div className="bg-[#FDF8FA] border-t border-dashed border-gray-300 px-4 py-3 flex-shrink-0">
                 <div className="flex justify-between text-[12px] text-gray-500 mb-1">
                   <span>{t("Items subtotal")}</span>
-                  <span>{subTotal.toLocaleString()} XOF</span>
+                  <span>{subTotal.toLocaleString()}  {t("XOF")}</span>
                 </div>
                 <div className="flex justify-between text-[12px] text-gray-500 mb-1">
                   <span>{t("Tax")} 6%</span>
-                  <span>{tax.toLocaleString()} XOF</span>
+                  <span>{tax.toLocaleString()}  {t("XOF")}</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <div className="text-[14px] font-bold text-gray-900">
                     {t("Total")}
                   </div>
                   <div className="text-[14px] font-bold text-gray-900">
-                    {total.toLocaleString()} XOF
+                    {total.toLocaleString()}  {t("XOF")}
                   </div>
                 </div>
               </div>
@@ -1456,7 +1469,7 @@ const Orders: React.FC = () => {
           <div className="bg-white rounded-3xl p-8 w-[400px] text-center shadow-2xl flex flex-col items-center">
             <h2 className="text-xl font-bold mb-2">{t("Ready to Pay")}</h2>
             <p className="text-sm text-gray-500 mb-8">{t("Place the card at the payment terminal")}</p>
-            
+
             {/* Custom Loader */}
             <div className="mb-8">
               <Loader size={64} thickness={8} />

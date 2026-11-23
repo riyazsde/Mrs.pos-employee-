@@ -152,7 +152,7 @@ const Settings: React.FC = () => {
                     : 'translate-x-0 bg-primary-gradient-light text-black'
                 }`}
               >
-                {clockedIn ? 'ON' : 'OFF'}
+                {clockedIn ? t("ON") : t("OFF")}
               </div>
             </div>
           </div>

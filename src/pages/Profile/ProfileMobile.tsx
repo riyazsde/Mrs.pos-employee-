@@ -59,27 +59,27 @@ const PersonalMobile = ({ onBack, user }: { onBack: () => void; user?: User }) =
   const { t } = useTranslation(); // ✅ Added i18n
   const navigate = useNavigate();
   return (
-    <div className="w-full min-h-screen bg-[#F9F6FB] pb-8"> 
+    <div className="w-full min-h-screen bg-[#F9F6FB] pb-8">
       <div className="relative w-full h-20" style={{background: "linear-gradient(90deg, #D32F2F 0%, #6A1B9A 100%)"}}>
         <div className="flex items-center justify-between px-4 pt-6">
           <div className="flex gap-4">
             <button className="text-white text-2xl" onClick={onBack}>
-              <img src={backIcon} alt="back" />
+              <img src={backIcon} alt={t("back")} />
             </button>
             <span className="text-white text-2xl font-bold text-left">{t('Profile Info')}</span>
           </div>
-          <img src={notificationIcon} alt="notif" className="w-8 h-8" onClick={() => navigate('/notifications')} />
+          <img src={notificationIcon} alt={t("notif")} className="w-8 h-8" onClick={() => navigate('/notifications')} />
         </div>
       </div>
-    
+
       <div className="px-4 mt-8">
         <div className="font-semibold text-base mt-2">{t('My Personal Data')}</div>
         <div className="text-xs text-[#00000099] mb-4">{t('Details about my personal data')}</div>
         <div className="flex flex-col items-center mb-2">
           <div className="relative">
-            <img src={user?.user_image} alt="avatar" className="w-20 h-20 rounded-xl border-2 border-white object-cover bg-white" />
+            <img src={user?.user_image} alt={t("avatar")} className="w-20 h-20 rounded-xl border-2 border-white object-cover bg-white" />
             <span className="absolute -top-2 -right-2 bg-[#F8E6EF] rounded-full p-1 border border-white">
-              <img src={refreshIcon} alt="edit" className="w-5 h-5 bg-purple-500 p-0.5 rounded-full" />
+              <img src={refreshIcon} alt={t("edit")} className="w-5 h-5 bg-purple-500 p-0.5 rounded-full" />
             </span>
           </div>
           <div className="text-lg font-bold mt-2">{user?.Name}</div>
@@ -88,35 +88,35 @@ const PersonalMobile = ({ onBack, user }: { onBack: () => void; user?: User }) =
           <label className="text-xs font-semibold text-gray-600">{t('First Name')}</label>
           <div className="relative">
             <span className="absolute left-3 top-1/2 -translate-y-1/2">
-              <img src={userIconLight} alt="user" className="w-5 h-5" />
+              <img src={userIconLight} alt={t("user")} className="w-5 h-5" />
             </span>
             <input className="rounded-lg border border-[#E0E0E0] pl-10 pr-2 py-2 bg-white w-full" value={user?.Name} readOnly />
           </div>
           <label className="text-xs font-semibold text-gray-600">{t('Email')}</label>
           <div className="relative">
             <span className="absolute left-3 top-1/2 -translate-y-1/2">
-              <img src={emailIcon} alt="email" className="w-5 h-5" />
+              <img src={emailIcon} alt={t("email")} className="w-5 h-5" />
             </span>
             <input className="rounded-lg border border-[#E0E0E0] pl-10 pr-2 py-2 bg-white w-full" value={user?.email} readOnly />
           </div>
           <label className="text-xs font-semibold text-gray-600">{t('Phone Number')}</label>
           <div className="relative">
             <span className="absolute left-3 top-1/2 -translate-y-1/2">
-              <img src={callIcon} alt="phone" className="w-5 h-5" />
+              <img src={callIcon} alt={t("phone")} className="w-5 h-5" />
             </span>
             <input className="rounded-lg border border-[#E0E0E0] pl-10 pr-2 py-2 bg-white w-full" value={user?.phone} readOnly />
           </div>
           <label className="text-xs font-semibold text-gray-600">{t('Emp id')}</label>
           <div className="relative">
             <span className="absolute left-3 top-1/2 -translate-y-1/2">
-              <img src={employeeIcon} alt="empid" className="w-5 h-5" />
+              <img src={employeeIcon} alt={t("empid")} className="w-5 h-5" />
             </span>
             <input className="rounded-lg border border-[#E0E0E0] pl-10 pr-2 py-2 bg-white w-full" value={user?.Employee_id} readOnly />
           </div>
           <label className="text-xs font-semibold text-gray-600">{t('Role')}</label>
           <div className="relative">
             <span className="absolute left-3 top-1/2 -translate-y-1/2">
-              <img src={rolesIcon} alt="role" className="w-5 h-5" />
+              <img src={rolesIcon} alt={t("role")} className="w-5 h-5" />
             </span>
             <input className="rounded-lg border border-[#E0E0E0] pl-10 pr-2 py-2 bg-white w-full" value={user?.Role_id?.role_name || t('N/A')} readOnly />
           </div>
@@ -128,13 +128,13 @@ const PersonalMobile = ({ onBack, user }: { onBack: () => void; user?: User }) =
           <input className="rounded-lg border border-[#E0E0E0] px-4 py-2 bg-white" value={user?.OnboardingDate} readOnly />
           <label className="text-xs font-semibold text-[#00000099]">{t('Experience')}</label>
           <input className="rounded-lg border border-[#E0E0E0] px-4 py-2 bg-white" value={`${user?.yearsWithus} ${t('years')}`} readOnly />
-          
+
           <label className="text-xs font-semibold text-[#00000099]">{t('Shift Timings')}</label>
           <input className="rounded-lg border border-[#E0E0E0] px-4 py-2 bg-white" value={user?.shift_timings || t('N/A')} readOnly />
-          
+
           <label className="text-xs font-semibold text-[#00000099]">{t('Total Leave')}</label>
           <input className="rounded-lg border border-[#E0E0E0] px-4 py-2 bg-white" value={`${user?.total_leave_days || 0} ${t('Days')}`} readOnly />
-          
+
           <label className="text-xs font-semibold text-[#00000099]">{t('Leave Left')}</label>
           <input className="rounded-lg border border-[#E0E0E0] px-4 py-2 bg-white" value={`${user?.leave_left_days || 0} ${t('Days')}`} readOnly />
         </div>
@@ -207,7 +207,7 @@ const ChangePasswordMobile = ({ onBack, user }: { onBack: () => void; user?: Use
         new_password: newPassword,
         confirm_password: confirmPassword,
       }).unwrap();
-      
+
       toast.success(t("Password changed successfully!"));
       setCurrentPassword("");
       setNewPassword("");
@@ -225,11 +225,11 @@ const ChangePasswordMobile = ({ onBack, user }: { onBack: () => void; user?: Use
         <div className="flex items-center justify-between px-4 pt-6">
           <div className="flex gap-4">
             <button className="text-white text-2xl" onClick={onBack}>
-              <img src={backIcon} alt="back" />
+              <img src={backIcon} alt={t("back")} />
             </button>
             <span className="text-white text-2xl font-bold text-left">{t('Change Password')}</span>
           </div>
-          <img src={notificationIcon} alt="notif" className="w-8 h-8" onClick={() => navigate('/notifications')} />
+          <img src={notificationIcon} alt={t("notif")} className="w-8 h-8" onClick={() => navigate('/notifications')} />
         </div>
       </div>
       <div className="px-4 mt-6">
@@ -238,8 +238,8 @@ const ChangePasswordMobile = ({ onBack, user }: { onBack: () => void; user?: Use
         <div className="mb-4">
           <div className="flex justify-between items-center mb-1">
             <label className="text-sm font-semibold text-[#222]">{t('Current Password')}</label>
-            <button 
-              className="text-xs font-semibold text-[#D32F2F]" 
+            <button
+              className="text-xs font-semibold text-[#D32F2F]"
               onClick={() => toast.error(t("Please enter your current password below."))}
             >
               {t('Forgot password')}
@@ -247,7 +247,7 @@ const ChangePasswordMobile = ({ onBack, user }: { onBack: () => void; user?: Use
           </div>
           <div className="relative">
             <span className="absolute left-3 top-1/2 -translate-y-1/2">
-              <img src={lockIcon} alt="lock" className="w-5 h-5" />
+              <img src={lockIcon} alt={t("lock")} className="w-5 h-5" />
             </span>
             <input
               type={showCurrent ? 'text' : 'password'}
@@ -265,7 +265,7 @@ const ChangePasswordMobile = ({ onBack, user }: { onBack: () => void; user?: Use
           <label className="text-sm font-semibold text-[#222] mb-1">{t('New Password')}</label>
           <div className="relative">
             <span className="absolute left-3 top-1/2 -translate-y-1/2">
-              <img src={lockIcon} alt="lock" className="w-5 h-5" />
+              <img src={lockIcon} alt={t("lock")} className="w-5 h-5" />
             </span>
             <input
               type={showNew ? 'text' : 'password'}
@@ -283,7 +283,7 @@ const ChangePasswordMobile = ({ onBack, user }: { onBack: () => void; user?: Use
           <label className="text-sm font-semibold text-[#222] mb-1">{t('Confirm New Password')}</label>
           <div className="relative">
             <span className="absolute left-3 top-1/2 -translate-y-1/2">
-              <img src={lockIcon} alt="lock" className="w-5 h-5" />
+              <img src={lockIcon} alt={t("lock")} className="w-5 h-5" />
             </span>
             <input
               type={showConfirm ? 'text' : 'password'}
@@ -375,10 +375,10 @@ export const ProfileMobile: React.FC<ProfileMobileProps> = ({ forceSecurityTab, 
       >
         <div className="flex items-center justify-between px-6 pt-6">
           <button className="text-white text-2xl">
-            <img src={backIcon} alt="back" onClick={() => navigate(-1)} />
+            <img src={backIcon} alt={t("back")} onClick={() => navigate(-1)} />
           </button>
           <div className="flex items-center gap-2">
-            <img src={accountIcon} alt="Profile" className="w-6 h-6" />
+            <img src={accountIcon} alt={t("Profile")} className="w-6 h-6" />
             <span className="text-white text-2xl font-bold">{t('Profile')}</span>
           </div>
           <div className="w-6" />
@@ -386,7 +386,7 @@ export const ProfileMobile: React.FC<ProfileMobileProps> = ({ forceSecurityTab, 
         <div className="absolute left-1/2 top-30 transform -translate-x-1/2 -translate-y-1/2">
           <img
             src={user?.user_image}
-            alt="avatar"
+            alt={t("avatar")}
             className="w-20 h-20 rounded-xl border-2 border-white object-cover bg-white"
           />
         </div>
@@ -396,7 +396,7 @@ export const ProfileMobile: React.FC<ProfileMobileProps> = ({ forceSecurityTab, 
         <span className="text-[#0B0B0B] font-normal text-sm flex items-center gap-1">
           {user?.Role_id?.role_name || t('N/A')}
           <span className="ml-1 w-4 h-4 inline-block align-middle">
-            <img src={rightTick} alt="rightTick" />
+            <img src={rightTick} alt={t("rightTick")} />
           </span>
         </span>
         <button
@@ -406,7 +406,7 @@ export const ProfileMobile: React.FC<ProfileMobileProps> = ({ forceSecurityTab, 
           }}
         >
           {t('Clock in')}
-          <img src={clockIcon} alt="Clock In" className="w-5 h-5" />
+          <img src={clockIcon} alt={t("Clock In")} className="w-5 h-5" />
         </button>
       </div>
       <div className="flex justify-center mt-6 px-2">
@@ -448,31 +448,31 @@ export const ProfileMobile: React.FC<ProfileMobileProps> = ({ forceSecurityTab, 
       <div className="mt-6 px-4">
         <div className="flex justify-between">
           <div className="font-semibold text-base text-[#000] mb-2">{t('Info')}</div>
-          <img src={rightArrow} alt="rightArrow" onClick={() => setShowPersonalMobile(true)} />
+          <img src={rightArrow} alt={t("rightArrow")} onClick={() => setShowPersonalMobile(true)} />
         </div>
         <div className="rounded-xl bg-[#F8EAEE] p-4 flex flex-col gap-6">
           <div className="flex items-center gap-6 text-[#6A1B9A]">
-            <img src={emailIcon} alt="email" className="w-5 h-5" />
+            <img src={emailIcon} alt={t("email")} className="w-5 h-5" />
             <span className="text-sm text-[#00000099]">{user?.email}</span>
           </div>
           <div className="flex items-center gap-6 text-[#6A1B9A]">
-            <img src={userIcon} alt="empid" className="w-5 h-5" />
+            <img src={userIcon} alt={t("empid")} className="w-5 h-5" />
             <span className="text-sm text-[#00000099]">
               {t('EMP id')}: {user?.Employee_id}
             </span>
           </div>
           <div className="flex items-center gap-6 text-[#6A1B9A]">
-            <img src={callIcon} alt="phone" className="w-5 h-5" />
+            <img src={callIcon} alt={t("phone")} className="w-5 h-5" />
             <span className="text-sm text-[#00000099]">{user?.phone}</span>
           </div>
           <div className="flex items-center justify-between" onClick={() => setShowPersonalMobile(true)}>
             <div className="flex items-center gap-6 text-[#6A1B9A]">
-              <img src={rolesIcon} alt="roles" className="w-5 h-5" />
+              <img src={rolesIcon} alt={t("roles")} className="w-5 h-5" />
               <span className="text-sm text-[#00000099]">
                 {user?.Responsibility_id?.Responsibility_name || t('N/A')}
               </span>
             </div>
-            <img src={rightArrow} alt="rightArrow" />
+            <img src={rightArrow} alt={t("rightArrow")} />
           </div>
         </div>
       </div>
@@ -484,12 +484,12 @@ export const ProfileMobile: React.FC<ProfileMobileProps> = ({ forceSecurityTab, 
           <div className="flex items-center gap-6 text-[#6A1B9A]">
             <img
               src={employeeTrainingIcon}
-              alt="training"
+              alt={t("training")}
               className="w-5 h-5"
             />
             <span className="text-sm text-[#00000099]">{t('Employee Training')}</span>
           </div>
-          <img src={rightArrow} onClick={() => {}} alt="rightArrow" />
+          <img src={rightArrow} onClick={() => {}} alt={t("rightArrow")} />
         </div>
       </div>
       <div className="mt-6 px-4">
@@ -499,23 +499,23 @@ export const ProfileMobile: React.FC<ProfileMobileProps> = ({ forceSecurityTab, 
             <div className="flex items-center gap-6 text-[#6A1B9A]">
               <img
                 src={personalDataIcon}
-                alt="work summary"
+                alt={t("work summary")}
                 className="w-5 h-5"
               />
               <span className="text-sm text-[#00000099]">{t('Personal Data')}</span>
             </div>
-            <img src={rightArrow} alt="rightArrow" />
+            <img src={rightArrow} alt={t("rightArrow")} />
           </div>
           <div className="rounded-xl p-4 flex items-center justify-between gap-6" onClick={() => setShowWorkSummary(true)}>
             <div className="flex items-center gap-6 text-[#6A1B9A]">
               <img
                 src={workSummaryIcon}
-                alt="work summary"
+                alt={t("work summary")}
                 className="w-5 h-5"
               />
               <span className="text-sm text-[#00000099]">{t('Work Summary')}</span>
             </div>
-            <img src={rightArrow} alt="rightArrow" />
+            <img src={rightArrow} alt={t("rightArrow")} />
           </div>
         </div>
       </div>
@@ -527,7 +527,7 @@ export const ProfileMobile: React.FC<ProfileMobileProps> = ({ forceSecurityTab, 
           <div className="flex items-center gap-6" onClick={() => setShowChangePassword(true)}>
             <img
               src={changePasswordIcon}
-              alt="change password"
+              alt={t("change password")}
               className="w-5 h-5"
             />
             <span className="text-sm text-[#00000099]">{t('Change Password')}</span>
@@ -535,7 +535,7 @@ export const ProfileMobile: React.FC<ProfileMobileProps> = ({ forceSecurityTab, 
           <div className="flex items-center gap-6" onClick={() => navigate('/notifications')}>
             <img
               src={notificationIconFilled}
-              alt="notifications"
+              alt={t("notifications")}
               className="w-5 h-5"
             />
             <span className="text-sm text-[#00000099]">{t('Notifications')}</span>
@@ -553,7 +553,7 @@ export const ProfileMobile: React.FC<ProfileMobileProps> = ({ forceSecurityTab, 
             <span className="text-sm text-[#00000099]">{t('Privacy Policy')}</span>
           </div>
           <div className="flex items-center gap-6">
-            <img src={logoutIcon} alt="sign out" className="w-5 h-5" />
+            <img src={logoutIcon} alt={t("sign out")} className="w-5 h-5" />
             <span className="text-sm text-[#00000099]">{t('Sign out')}</span>
           </div>
         </div>

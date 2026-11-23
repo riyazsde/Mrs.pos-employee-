@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useGetMyPaymentOptionsQuery } from "@/redux/api/quickOrderSlice";
 import type { PaymentOptionItem, SplitPaymentAllocation } from "@/types/order";
+import { useTranslation } from 'react-i18next';
 
 export type PaymentSelection =
   | { method: "Stripe"; option: "Stripe"; paymentOptionId?: never }
@@ -22,6 +23,7 @@ interface PaymentModalProps {
 type SplitPaymentDraft = { payer: string; amount: number | "" };
 
 const PaymentModal: React.FC<PaymentModalProps> = ({ open, onClose, onConfirm, total, orderId }) => {
+  const { t } = useTranslation();
   const { data, isLoading, isError } = useGetMyPaymentOptionsQuery(undefined, { skip: !open });
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [selectedLabel, setSelectedLabel] = useState<string>("");
@@ -85,10 +87,10 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ open, onClose, onConfirm, t
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
       <div className="order-summary-modal bg-white rounded-2xl w-[420px] max-w-full shadow-xl overflow-hidden relative z-10 flex flex-col">
         <div className="flex items-center justify-between px-6 pt-6 pb-2">
-          <div className="text-2xl font-bold text-left">Payment Options</div>
+          <div className="text-2xl font-bold text-left">{t("Payment Options")}</div>
           <button className="text-2xl font-bold text-gray-500" onClick={onClose}>&times;</button>
         </div>
-        
+
         <div className="flex flex-col gap-2 px-6 pt-2 pb-4 flex-1 max-h-[60vh] overflow-y-auto">
           <label
             className={`flex items-center justify-between py-3 px-4 rounded-xl cursor-pointer border transition-all ${
@@ -96,8 +98,8 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ open, onClose, onConfirm, t
             }`}
           >
             <div className="flex flex-col">
-              <span className="font-semibold text-gray-800">Stripe</span>
-              <span className="text-xs text-gray-500">Secure hosted checkout</span>
+              <span className="font-semibold text-gray-800">{t("Stripe")}</span>
+              <span className="text-xs text-gray-500">{t("Secure hosted checkout")}</span>
             </div>
             <input
               type="radio"
@@ -108,17 +110,17 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ open, onClose, onConfirm, t
               className="accent-[#8E24AA] w-5 h-5"
             />
           </label>
-          <p className="text-xs font-semibold text-gray-500 pt-2">Cash</p>
+          <p className="text-xs font-semibold text-gray-500 pt-2">{t("Cash")}</p>
           {isLoading ? (
-            <div className="text-center py-4 text-gray-500">Loading options...</div>
+            <div className="text-center py-4 text-gray-500">{t("Loading options...")}</div>
           ) : isError ? (
-            <div className="text-center py-4 text-red-600" role="alert">Could not load cash payment options.</div>
+            <div className="text-center py-4 text-red-600" role="alert">{t("Could not load cash payment options.")}</div>
           ) : cashMethods.length === 0 ? (
-            <div className="text-center py-4 text-gray-500">No Cash payment methods configured.</div>
+            <div className="text-center py-4 text-gray-500">{t("No Cash payment methods configured.")}</div>
           ) : (
             cashMethods.map((opt: PaymentOptionItem, idx: number) => (
-              <label 
-                key={`${opt.Payment_Options_id}-${idx}`} 
+              <label
+                key={`${opt.Payment_Options_id}-${idx}`}
                 className={`flex items-center justify-between py-3 px-4 rounded-xl cursor-pointer border transition-all ${
                   selectedId === opt.Payment_Options_id ? "border-[#8E24AA] bg-purple-50" : "border-gray-200 hover:bg-gray-50"
                 }`}
@@ -127,17 +129,17 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ open, onClose, onConfirm, t
                   <span className="font-semibold text-gray-800">{opt.option}</span>
                   {opt.Details && <span className="text-xs text-gray-500">({opt.Details})</span>}
                 </div>
-                <input 
-                  type="radio" 
-                  name="payment" 
-                  value={opt.Payment_Options_id} 
-                  checked={selectedId === opt.Payment_Options_id} 
+                <input
+                  type="radio"
+                  name="payment"
+                  value={opt.Payment_Options_id}
+                  checked={selectedId === opt.Payment_Options_id}
                   onChange={() => {
                     setSelectedId(opt.Payment_Options_id);
                     setSelectedLabel(opt.option);
                     setSelectedMethod("Cash");
-                  }} 
-                  className="accent-[#8E24AA] w-5 h-5" 
+                  }}
+                  className="accent-[#8E24AA] w-5 h-5"
                 />
               </label>
             ))
@@ -153,15 +155,16 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ open, onClose, onConfirm, t
                 : "border-gray-200 hover:bg-gray-50"
             }`}
           >
-            <span className="block font-semibold text-gray-800">Split cash</span>
-            <span className="text-xs text-gray-500">Share the full total between 2-100 payers</span>
+            <span className="block font-semibold text-gray-800">{t("Split cash")}</span>
+            <span className="text-xs text-gray-500">{t("Share the full total between 2-100 payers")}</span>
           </button>
 
           {selectedMethod === "SplitCash" && (
             <div className="flex flex-col gap-3 pt-2">
               {cashMethods.length > 1 && (
                 <label className="flex flex-col gap-1 text-sm font-medium text-gray-700">
-                  Cash payment option
+
+                  {t("Cash payment option")}
                   <select
                     value={splitOptionId ?? ""}
                     onChange={(event) =>
@@ -169,7 +172,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ open, onClose, onConfirm, t
                     }
                     className="rounded-lg border border-gray-300 bg-white px-3 py-2"
                   >
-                    <option value="">Use the configured default</option>
+                    <option value="">{t("Use the configured default")}</option>
                     {cashMethods.map((method) => (
                       <option key={method.Payment_Options_id} value={method.Payment_Options_id}>
                         {method.option}
@@ -181,7 +184,8 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ open, onClose, onConfirm, t
               {payments.map((payment, index) => (
                 <div key={index} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
                   <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-gray-600">
-                    Payer {index + 1}
+
+                    {t("Payer")} {index + 1}
                     <input
                       type="text"
                       value={payment.payer}
@@ -192,12 +196,13 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ open, onClose, onConfirm, t
                           ),
                         )
                       }
-                      placeholder="Name"
+                      placeholder={t("Name")}
                       className="min-w-0 rounded-lg border border-gray-300 px-2 py-2 text-sm text-gray-800"
                     />
                   </label>
                   <label className="flex min-w-0 flex-col gap-1 text-xs font-medium text-gray-600">
-                    Amount (XOF)
+
+                    {t("Amount (XOF)")}
                     <input
                       type="number"
                       min={1}
@@ -234,23 +239,25 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ open, onClose, onConfirm, t
                 onClick={() => setPayments((current) => [...current, { payer: "", amount: "" }])}
                 className="self-start text-sm font-semibold text-[#8E24AA] disabled:opacity-40"
               >
-                + Add payer
+
+                {t("+ Add payer")}
               </button>
               <div className="flex justify-between border-t pt-2 text-sm">
-                <span>Allocated</span>
+                <span>{t("Allocated")}</span>
                 <span className={splitTotal === total ? "font-semibold text-green-700" : "font-semibold text-red-600"}>
-                  {splitTotal.toLocaleString()} / {total.toLocaleString()} XOF
+                  {splitTotal.toLocaleString()} / {total.toLocaleString()}  {t("XOF")}
                 </span>
               </div>
               {!validSplit && (
                 <p className="text-xs text-red-600" role="status">
-                  Add 2-100 named payers with positive whole XOF amounts that equal the order total.
+
+                  {t("Add 2-100 named payers with positive whole XOF amounts that equal the order total.")}
                 </p>
               )}
             </div>
           )}
         </div>
-        
+
         <div className="flex flex-col gap-3 px-6 pb-6 pt-2 border-t">
           <button
             className="choose-payment-btn w-full py-3 rounded-xl text-lg font-semibold text-white bg-gradient-to-r from-[#8E24AA] to-[#D32F2F] shadow-md hover:opacity-90 transition-all disabled:opacity-50"
@@ -284,7 +291,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({ open, onClose, onConfirm, t
               }
             }}
           >
-            {isSubmitting ? "Processing payment..." : `Pay ${total.toLocaleString()} XOF`}
+            {isSubmitting ? t("Processing payment...") : `Pay ${total.toLocaleString()} XOF`}
           </button>
         </div>
       </div>

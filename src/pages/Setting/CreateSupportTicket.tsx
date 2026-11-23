@@ -12,15 +12,15 @@ const CreateSupportTicket: React.FC = () => {
   const navigate = useNavigate();
   const user = useUserStore((s) => s.user);
   const userLoading = useUserStore((s) => s.loading);
-  
+
   const [createTicket, { isLoading }] = useCreateSupportTicketMutation();
-  
+
   const [email, setEmail] = useState("");
   const [businessName, setBusinessName] = useState("");
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [images, setImages] = useState<File[]>([]);
-  
+
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -40,13 +40,13 @@ const CreateSupportTicket: React.FC = () => {
     e.preventDefault();
     try {
       await createTicket({
-        support_ticket_type_id: 1, 
+        support_ticket_type_id: 1,
         question: message,
-        customer_id: (user as any)?.customer_id || 1, 
+        customer_id: (user as any)?.customer_id || 1,
         Ticket_status: 'Open',
         Status: true,
       }).unwrap();
-      
+
       toast.success(t("Ticket created successfully!"));
       navigate('/settings/tickets');
     } catch (error) {
@@ -60,11 +60,11 @@ const CreateSupportTicket: React.FC = () => {
     <div className="p-6 md:p-10 min-h-screen bg-white">
       <div className="flex items-center gap-2 mb-8">
         <span className="text-[#00000099] font-bold text-[32px] cursor-pointer" onClick={() => navigate(-1)}>
-          {t('Support Ticket')} 
+          {t('Support Ticket')}
         </span>
         <span className="text-black font-bold text-[32px]">&gt; {t('Create Support Ticket')}</span>
       </div>
-      
+
       <form onSubmit={handleSubmit} className="rounded-2xl shadow bg-gradient-to-br from-[#F8EAEE] via-[#F9F6FB] to-[#F8EAEE] p-8 md:p-12 max-w-5xl mx-auto relative" style={{ minHeight: 420 }}>
         <div className="flex justify-between mb-6">
           <div className="text-black font-medium text-base">{t('New Ticket')}</div>
@@ -72,7 +72,7 @@ const CreateSupportTicket: React.FC = () => {
             {t('Posted at')} {new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
           </div>
         </div>
-        
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
           <div>
             <label className="block text-black font-medium mb-1">{t('Email')}</label>
@@ -94,7 +94,7 @@ const CreateSupportTicket: React.FC = () => {
           <label className="block text-black font-medium mb-1">{t('Images Uploaded')}</label>
           <div className="flex items-center gap-4">
             <button type="button" className="px-4 py-2 rounded-md bg-gradient-to-t from-[#D32F2F] to-[#6A1B9A] text-white font-semibold flex items-center gap-2" onClick={() => fileInputRef.current?.click()}>
-              {t('Upload Img')} <img src={uploadImage} alt="upload"/>
+              {t('Upload Img')} <img src={uploadImage} alt={t("upload")}/>
             </button>
             <input ref={fileInputRef} type="file" className="hidden" multiple accept="image/*" onChange={handleFileChange} />
             {images.length > 0 && <span className="text-black/80 text-sm">{images.map((f) => f.name).join(", ")}</span>}

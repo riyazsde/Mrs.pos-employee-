@@ -4,6 +4,7 @@ import downloadReceiptIcon from '@/assets/payment/receipt_download.svg'
 import successReceiptIcon from '@/assets/payment/success_tick_receipt.svg'
 import billIcon from '@/assets/payment/bill_icon.svg'
 import { useWalkthroughStore } from '@/store/walkthroughStore';
+import { useTranslation } from 'react-i18next';
 
 interface OrderSummaryModalProps {
   open: boolean;
@@ -28,17 +29,18 @@ const OrderSummaryModal: React.FC<OrderSummaryModalProps> = ({
   onUpdateItemQuantity,
   onChoosePaymentOption,
 }) => {
+  const { t, i18n } = useTranslation();
   const [showReceipt, setShowReceipt] = useState(false);
   const { isActive, steps, currentStep } = useWalkthroughStore();
-  
+
   const isOnOrderSummaryStep = isActive && steps[currentStep]?.selector === '.order-summary-modal';
 
   if (!open) return null;
 
   const receipt = {
     orderNumber: order.orderId || '',
-    date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
-    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    date: new Date().toLocaleDateString(i18n.resolvedLanguage || 'en', { day: '2-digit', month: 'short', year: 'numeric' }),
+    time: new Date().toLocaleTimeString(i18n.resolvedLanguage || 'en', { hour: '2-digit', minute: '2-digit' }),
     paymentType: order.paymentType || '',
     customerName: order.customerName || '',
     total: order.total,
@@ -52,12 +54,12 @@ const OrderSummaryModal: React.FC<OrderSummaryModalProps> = ({
       />
       <div className="order-summary-modal bg-white rounded-2xl w-[420px] max-w-full shadow-xl overflow-hidden relative z-10 flex flex-col">
         <div className="flex items-center justify-between px-6 pt-6 pb-2 mb-4">
-          <div className="text-2xl font-bold text-left">Order Summary</div>
+          <div className="text-2xl font-bold text-left">{t("Order Summary")}</div>
           <button className="text-4xl font-bold " onClick={onClose}>&times;</button>
         </div>
         {!showReceipt ? (
           <>
-            <div className="px-6 pb-2 mb-8 text-primary-gradient font-medium text-sm">Check your Order Summary</div>
+            <div className="px-6 pb-2 mb-8 text-primary-gradient font-medium text-sm">{t("Check your Order Summary")}</div>
             <div className="flex flex-col gap-4 px-6 pt-2 pb-4 flex-1">
               {order.items.map((item) => (
                 <React.Fragment key={item.itemId}>
@@ -79,13 +81,13 @@ const OrderSummaryModal: React.FC<OrderSummaryModalProps> = ({
                           +
                         </button>
                       </div>
-                      <div className="w-20 text-right font-semibold">{item.price.toLocaleString()} XOF</div>
+                      <div className="w-20 text-right font-semibold">{item.price.toLocaleString()}  {t("XOF")}</div>
                     </div>
                     {item.addOns && item.addOns.length > 0 && (
                       <>
                         <div className="flex justify-end items-center w-full pt-2">
                           <span className="text-[10px] font-semibold text-[#D32F2F] text-right">
-                            {item.addOns.map((addon) => addon.name).join(", ")} 
+                            {item.addOns.map((addon) => addon.name).join(", ")}
                             {(() => {
                               const addOnTotal = item.addOns.reduce((sum, a) => sum + (a.price || 0), 0) * (item.quantity || 1);
                               return addOnTotal > 0 ? `+${addOnTotal.toLocaleString()} XOF` : '';
@@ -100,16 +102,16 @@ const OrderSummaryModal: React.FC<OrderSummaryModalProps> = ({
             </div>
             <div className="px-6 pb-2 mt-8">
               <div className="flex justify-between border-b border-[#D32F2F] pb-1 mb-1">
-                <span className="text-base">Items Net Total</span>
-                <span className="text-base font-semibold">{order.subtotal.toLocaleString()} XOF</span>
+                <span className="text-base">{t("Items Net Total")}</span>
+                <span className="text-base font-semibold">{order.subtotal.toLocaleString()}  {t("XOF")}</span>
               </div>
               <div className="flex justify-between border-b border-[#D32F2F] pb-1 mb-1">
-                <span className="text-base">Taxes</span>
-                <span className="text-base font-semibold">{order.tax.toLocaleString()} XOF</span>
+                <span className="text-base">{t("Taxes")}</span>
+                <span className="text-base font-semibold">{order.tax.toLocaleString()}  {t("XOF")}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-lg font-bold">Total</span>
-                <span className="text-lg font-bold">{order.total.toLocaleString()} XOF</span>
+                <span className="text-lg font-bold">{t("Total")}</span>
+                <span className="text-lg font-bold">{order.total.toLocaleString()}  {t("XOF")}</span>
               </div>
             </div>
             <div className="flex flex-col gap-3 items-center px-6 pb-6 pt-2">
@@ -117,12 +119,12 @@ const OrderSummaryModal: React.FC<OrderSummaryModalProps> = ({
                 className="w-4/5 py-3 rounded-xl text-lg font-semibold text-white border bg-gradient-to-b from-[#6A1B9A] to-[#D32F2F] shadow-md hover:bg-gray-100 transition-all flex items-center justify-center gap-2"
                 onClick={() => setShowReceipt(true)}
                 disabled={isOnOrderSummaryStep}
-                style={{ 
+                style={{
                   pointerEvents: isOnOrderSummaryStep ? 'none' : 'auto',
                   opacity: isOnOrderSummaryStep ? 0.6 : 1
                 }}
               >
-                <img src={billIcon}  alt="downloadReceiptIcon"/> Print Bill
+                <img src={billIcon}  alt={t("downloadReceiptIcon")}/>  {t("Print Bill")}
               </button>
               <button
                 className="choose-payment-btn w-4/5 py-3 rounded-xl text-lg font-semibold text-white bg-gradient-to-b from-[#6A1B9A] to-[#D32F2F] shadow-md hover:opacity-90 transition-all"
@@ -135,12 +137,13 @@ const OrderSummaryModal: React.FC<OrderSummaryModalProps> = ({
                   }
                 }}
                 disabled={isOnOrderSummaryStep}
-                style={{ 
+                style={{
                   pointerEvents: isOnOrderSummaryStep ? 'none' : 'auto',
                   opacity: isOnOrderSummaryStep ? 0.6 : 1
                 }}
               >
-                Choose Payment Option
+
+                {t("Choose Payment Option")}
               </button>
             </div>
           </>
@@ -148,26 +151,26 @@ const OrderSummaryModal: React.FC<OrderSummaryModalProps> = ({
           <div className="flex flex-col items-center justify-center flex-1 px-6 pb-6 pt-2">
             <div className="flex flex-col items-center justify-center w-full">
               <div className="bg-white rounded-2xl shadow p-6 w-full max-w-xs mx-auto flex flex-col items-center">
-                <img src={successReceiptIcon}  alt="success"/> 
-                <div className="text-xl font-semibold text-center mb-1">Payment Success!</div>
-                <div className="text-sm text-center mb-4 text-[#474747]">Your payment has been successfully done.</div>
-                <div className="text-center text-sm text-[#00000099] font-bold mb-1">Total Payment</div>
-                <div className="text-center text-2xl font-bold mb-4">{receipt.total.toLocaleString()} XOF</div>
+                <img src={successReceiptIcon}  alt={t("success")}/>
+                <div className="text-xl font-semibold text-center mb-1">{t("Payment Success!")}</div>
+                <div className="text-sm text-center mb-4 text-[#474747]">{t("Your payment has been successfully done.")}</div>
+                <div className="text-center text-sm text-[#00000099] font-bold mb-1">{t("Total Payment")}</div>
+                <div className="text-center text-2xl font-bold mb-4">{receipt.total.toLocaleString(i18n.resolvedLanguage || 'en')}  {t("XOF")}</div>
                 <div className="grid grid-cols-2 gap-2 w-full mb-2">
                   <div className="bg-[#F6F6F6] rounded-lg p-2 text-xs text-left">
-                    <div className="font-semibold text-[#00000099]">Order Number</div>
+                    <div className="font-semibold text-[#00000099]">{t("Order Number")}</div>
                     <div>{receipt.orderNumber}</div>
                   </div>
                   <div className="bg-[#F6F6F6] rounded-lg p-2 text-xs text-left">
-                    <div className="font-semibold text-[#00000099]">Date & Time</div>
+                    <div className="font-semibold text-[#00000099]">{t("Date & Time")}</div>
                     <div>{receipt.date}, {receipt.time}</div>
                   </div>
                   <div className="bg-[#F6F6F6] rounded-lg p-2 text-xs text-left">
-                    <div className="font-semibold text-[#00000099]">Payment Type</div>
-                    <div>{receipt.paymentType || '-'}</div>
+                    <div className="font-semibold text-[#00000099]">{t("Payment Type")}</div>
+                    <div>{receipt.paymentType ? t(receipt.paymentType) : '-'}</div>
                   </div>
                   <div className="bg-[#F6F6F6] rounded-lg p-2 text-xs text-left">
-                    <div className="font-semibold text-[#00000099]">Customer Name</div>
+                    <div className="font-semibold text-[#00000099]">{t("Customer Name")}</div>
                     <div>{receipt.customerName || '-'}</div>
                   </div>
                 </div>
@@ -177,13 +180,14 @@ const OrderSummaryModal: React.FC<OrderSummaryModalProps> = ({
               className=" mt-6 py-3 rounded-xl text-lg font-semibold text-black border-none transition-all flex items-center justify-center gap-2"
               onClick={() => window.print()}
             >
-              <img src={downloadReceiptIcon} alt="downloadReceiptIcon" /> <span className="text-sm font-bold" >Print Receipt</span>
+              <img src={downloadReceiptIcon} alt={t("downloadReceiptIcon")} /> <span className="text-sm font-bold" >{t("Print Receipt")}</span>
             </button>
             <button
               className="w-full mt-3 py-3 rounded-xl text-lg font-semibold text-white bg-gradient-to-r from-[#6A1B9A] to-[#D32F2F] shadow-md hover:opacity-90 transition-all"
               onClick={() => setShowReceipt(false)}
             >
-              Back to Summary
+
+              {t("Back to Summary")}
             </button>
           </div>
         )}

@@ -5,6 +5,7 @@ import { persistor } from '@/redux/store';
 import { logout as reduxLogout } from '@/redux/slice/authSlice';
 import { useAuthStore } from '@/store/zustandStores'; // 👈 Ensure this matches your Zustand import
 import toast from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
 
 // RTK Query API slices
 import { apiSlice } from '@/redux/api/apiSlice';
@@ -13,6 +14,7 @@ import { quickOrderApi } from '@/redux/api/quickOrderSlice';
 import { userApi } from '@/redux/api/userApi';
 
 export const useLogout = () => {
+  const { t } = useTranslation();
   const dispatch = useDispatch<AppDispatch>();
   const zustandLogout = useAuthStore((state) => state.logout);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -74,7 +76,7 @@ export const useLogout = () => {
       }
 
       // 8) Show Toast & Hard Redirect
-      toast.success('Logged out successfully!', { duration: 1500, position: 'top-right' });
+      toast.success(t('Logged out successfully!'), { duration: 1500, position: 'top-right' });
       
       setTimeout(() => {
         // Hard redirect destroys React memory completely
@@ -83,7 +85,7 @@ export const useLogout = () => {
       
     } catch (err) {
       console.error('Logout failed:', err);
-      toast.error('Logout failed. Please try again.');
+      toast.error(t('Logout failed. Please try again.'));
       setIsLoggingOut(false);
     }
   }, [dispatch, zustandLogout, isLoggingOut]);

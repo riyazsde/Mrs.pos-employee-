@@ -51,6 +51,13 @@ const getConfiguredCurrency = (currency: unknown): string =>
     ? currency.trim().toUpperCase()
     : 'XOF';
 
+const getBarTabCurrency = (tab: BarTab, fallback: string): string =>
+  getConfiguredCurrency(
+    tab.currency ??
+    tab.payment?.currency ??
+    fallback,
+  );
+
 const getResponseMessage = (response: unknown): string | undefined => {
   if (!response || typeof response !== 'object') return undefined;
   const body = response as Record<string, unknown>;
@@ -67,6 +74,13 @@ const getResponseMessage = (response: unknown): string | undefined => {
 const getSubmissionErrorMessage = (error: unknown, fallback: string): string =>
   getResponseMessage(error) ??
   (error instanceof Error && error.message ? error.message : fallback);
+
+const MAX_BAR_TAB_QUANTITY = 100;
+
+const getValidBarTabQuantity = (quantity: number): number | undefined =>
+  Number.isSafeInteger(quantity) && quantity >= 1 && quantity <= MAX_BAR_TAB_QUANTITY
+    ? quantity
+    : undefined;
 
 interface DrinkCatalogItem {
   id: number;
@@ -356,6 +370,7 @@ const BarTabScreen: React.FC<Props> = ({ onBack }) => {
     clientName?: string;
     tableNo?: string;
     drink?: string;
+    quantity?: string;
   }>({});
   const createSubmissionLock = useRef(false);
   const addItemSubmissionLock = useRef(false);
@@ -384,6 +399,12 @@ const BarTabScreen: React.FC<Props> = ({ onBack }) => {
     if (drinkName.trim() && !selectedDrink) {
       fieldErrors.drink = t('Choose a drink from the catalog.');
     }
+    if (selectedDrink && !selectedDrink.available) {
+      fieldErrors.drink = t('This drink is unavailable.');
+    }
+    if (!getValidBarTabQuantity(drinkQty)) {
+      fieldErrors.quantity = t('Quantity must be between 1 and {{max}}.', { max: MAX_BAR_TAB_QUANTITY });
+    }
     setCreateTabFieldErrors(fieldErrors);
     setCreateTabError('');
     if (Object.keys(fieldErrors).length > 0) {
@@ -392,7 +413,7 @@ const BarTabScreen: React.FC<Props> = ({ onBack }) => {
     const items = selectedDrink
       ? [{
           drink_item_id: selectedDrink.id,
-          quantity: Math.max(1, drinkQty),
+          quantity: getValidBarTabQuantity(drinkQty)!,
           modifiers: drinksModifiers ? [drinksModifiers] : [],
         }]
       : [];
@@ -434,13 +455,22 @@ const BarTabScreen: React.FC<Props> = ({ onBack }) => {
       setAddItemError(t('Choose a drink from the catalog before adding it.'));
       return;
     }
+    if (!selectedDrink.available) {
+      setAddItemError(t('This drink is unavailable.'));
+      return;
+    }
+    const quantity = getValidBarTabQuantity(drinkQty);
+    if (!quantity) {
+      setAddItemError(t('Quantity must be between 1 and {{max}}.', { max: MAX_BAR_TAB_QUANTITY }));
+      return;
+    }
     setAddItemError('');
     addItemSubmissionLock.current = true;
     try {
       const response = await addBarTabItem({
         tabId: showAddItemModal.tabId,
         drink_item_id: selectedDrink.id,
-        quantity: Math.max(1, drinkQty),
+        quantity,
         modifiers: drinksModifiers ? [drinksModifiers] : [],
       }).unwrap();
       if ((response as any)?.success === false) {
@@ -591,6 +621,7 @@ const BarTabScreen: React.FC<Props> = ({ onBack }) => {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-8 max-h-[60vh] overflow-y-auto pr-2 hover-scrollbar">
           {filteredTabs.map((tab) => {
+            const tabCurrency = getBarTabCurrency(tab, currency);
             return (
               <div
                 key={tab._id}
@@ -602,7 +633,7 @@ const BarTabScreen: React.FC<Props> = ({ onBack }) => {
                       {tab.client_name} - {tab.table_no}
                     </h3>
                     <span className="text-[9px] font-bold text-[#E53935] bg-[#FFEBEE] px-1.5 py-0.5 rounded uppercase tracking-wider">
-                      {tab.status}
+                      {t(tab.status)}
                     </span>
                   </div>
                   <p className="text-[10px] text-gray-400 font-medium">
@@ -620,7 +651,7 @@ const BarTabScreen: React.FC<Props> = ({ onBack }) => {
                           <span className="text-gray-400"> - {item.modifiers.join(', ')}</span>
                         )}
                         <span className="float-right text-gray-600 font-semibold">
-                          {formatMoney(item.line_total, currency)}
+                          {formatMoney(item.line_total, tabCurrency)}
                         </span>
                       </li>
                     ))}
@@ -631,7 +662,7 @@ const BarTabScreen: React.FC<Props> = ({ onBack }) => {
                   <div className="flex justify-between items-center mb-3">
                     <span className="text-xs text-gray-500 font-medium">{t('Running total')}</span>
                     <span className="text-sm font-bold text-gray-900">
-                      {formatMoney(tab.total, currency)}
+                      {formatMoney(tab.total, tabCurrency)}
                     </span>
                   </div>
 
@@ -821,10 +852,15 @@ const BarTabScreen: React.FC<Props> = ({ onBack }) => {
                   >-</button>
                   <span className="w-10 text-center font-bold">{drinkQty}</span>
                   <button
-                    onClick={() => setDrinkQty((q) => q + 1)}
+                    onClick={() => setDrinkQty((q) => Math.min(MAX_BAR_TAB_QUANTITY, q + 1))}
                     className="w-8 h-8 rounded-md bg-gray-100 font-bold"
                   >+</button>
                 </div>
+                {createTabFieldErrors.quantity && (
+                  <p className="mt-1 text-xs text-red-600" role="alert">
+                    {createTabFieldErrors.quantity}
+                  </p>
+                )}
               </div>
             </div>
             <div className="border-t border-gray-200 p-4 flex gap-3">
@@ -919,7 +955,7 @@ const BarTabScreen: React.FC<Props> = ({ onBack }) => {
                 <div className="flex items-center gap-2">
                   <button onClick={() => setDrinkQty((q) => Math.max(1, q - 1))} className="w-8 h-8 rounded-md bg-gray-100 font-bold">-</button>
                   <span className="w-10 text-center font-bold">{drinkQty}</span>
-                  <button onClick={() => setDrinkQty((q) => q + 1)} className="w-8 h-8 rounded-md bg-gray-100 font-bold">+</button>
+                  <button onClick={() => setDrinkQty((q) => Math.min(MAX_BAR_TAB_QUANTITY, q + 1))} className="w-8 h-8 rounded-md bg-gray-100 font-bold">+</button>
                 </div>
               </div>
             </div>
@@ -949,6 +985,9 @@ const BarTabScreen: React.FC<Props> = ({ onBack }) => {
 
       {/* ==== Modal: Close Tab / Payment ==== */}
       {paymentTarget && (
+        (() => {
+          const paymentTargetCurrency = getBarTabCurrency(paymentTarget, currency);
+          return (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
             <div className="bg-gradient-to-r from-[#8E24AA] to-[#E53935] p-5 text-white relative">
@@ -980,7 +1019,7 @@ const BarTabScreen: React.FC<Props> = ({ onBack }) => {
                           {item.modifiers?.length ? ` - ${item.modifiers.join(', ')}` : ''}
                         </span>
                         <span className="shrink-0 font-medium">
-                          {formatMoney(item.line_total, currency)}
+                          {formatMoney(item.line_total, paymentTargetCurrency)}
                         </span>
                       </li>
                     ))}
@@ -992,24 +1031,24 @@ const BarTabScreen: React.FC<Props> = ({ onBack }) => {
               <div className="space-y-2 border-t border-gray-100 pt-3 mb-4 text-sm">
                 <div className="flex justify-between">
                   <span className="text-gray-500">{t('Subtotal')}</span>
-                  <span className="font-semibold">{formatMoney(paymentTarget.subtotal, currency)}</span>
+                  <span className="font-semibold">{formatMoney(paymentTarget.subtotal, paymentTargetCurrency)}</span>
                 </div>
                 {(paymentTarget.tax_amount ?? paymentTarget.tax) !== undefined && (
                   <div className="flex justify-between">
                     <span className="text-gray-500">{t('Tax')}</span>
-                    <span>{formatMoney(paymentTarget.tax_amount ?? paymentTarget.tax ?? 0, currency)}</span>
+                    <span>{formatMoney(paymentTarget.tax_amount ?? paymentTarget.tax ?? 0, paymentTargetCurrency)}</span>
                   </div>
                 )}
                 {(paymentTarget.discount_amount ?? paymentTarget.discount) !== undefined && (
                   <div className="flex justify-between">
                     <span className="text-gray-500">{t('Discount')}</span>
-                    <span>-{formatMoney(paymentTarget.discount_amount ?? paymentTarget.discount ?? 0, currency)}</span>
+                    <span>-{formatMoney(paymentTarget.discount_amount ?? paymentTarget.discount ?? 0, paymentTargetCurrency)}</span>
                   </div>
                 )}
                 <div className="flex justify-between border-t border-gray-100 pt-2">
                   <span className="font-bold text-gray-900">{t('Total due')}</span>
                   <span className="font-bold text-gray-900">
-                    {formatMoney(paymentTarget.balance_due ?? paymentTarget.balance ?? paymentTarget.total, currency)}
+                    {formatMoney(paymentTarget.balance_due ?? paymentTarget.balance ?? paymentTarget.total, paymentTargetCurrency)}
                   </span>
                 </div>
               </div>
@@ -1024,7 +1063,7 @@ const BarTabScreen: React.FC<Props> = ({ onBack }) => {
                   }`}
                 >
                   <span>
-                    <span className="block font-semibold">Stripe</span>
+                    <span className="block font-semibold">{t("Stripe")}</span>
                     <span className="text-xs text-gray-500">{t('Secure hosted checkout')}</span>
                   </span>
                   <input
@@ -1122,6 +1161,8 @@ const BarTabScreen: React.FC<Props> = ({ onBack }) => {
             </div>
           </div>
         </div>
+          );
+        })()
       )}
     </div>
   );
