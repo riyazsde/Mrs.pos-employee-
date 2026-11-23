@@ -415,14 +415,41 @@ const Orders: React.FC = () => {
   }, [activeMode, categories, selectedCategory, setSelectedCategory, isFetchingTypes, isFetchingItems]);
 
   const menuItems = useMemo(() => {
-    return (itemsData?.data || []).map((item: any) => ({
-      itemId: item.Items_id?.toString(),
-      name: item["item-name"],
-      price: item["item-price"],
-      image: item.image_url || item.image,
-      itemType: item.Category?.Items_types_id?.toString(),
-      itemTypeName: item.Category?.Name || "General",
-    }));
+    return (itemsData?.data || []).map((item: any) => {
+      const addonAssociations =
+        item.allowed_addon_ids ??
+        item.Category?.allowed_addon_ids ??
+        item.Addons ??
+        item.Category?.Addons;
+      const allowedAddonIds = Array.isArray(addonAssociations)
+        ? [...new Set(addonAssociations.flatMap((association: any) => {
+            const id = Number(
+              typeof association === "object" && association !== null
+                ? association.item_Addons_id ?? association.id
+                : association,
+            );
+            return Number.isSafeInteger(id) && id > 0 ? [id] : [];
+          }))]
+        : undefined;
+      const modifierAssociations =
+        item.allowed_modifiers ?? item.Category?.allowed_modifiers;
+      const allowedModifiers = Array.isArray(modifierAssociations)
+        ? modifierAssociations.filter(
+            (modifier: unknown): modifier is string => typeof modifier === "string",
+          )
+        : [];
+
+      return {
+        itemId: item.Items_id?.toString(),
+        name: item["item-name"],
+        price: item["item-price"],
+        image: item.image_url || item.image,
+        itemType: item.Category?.Items_types_id?.toString(),
+        itemTypeName: item.Category?.Name || "General",
+        allowedAddonIds,
+        allowedModifiers,
+      };
+    });
   }, [itemsData]);
 
   const sizeVariants = useMemo(() => {
@@ -612,24 +639,29 @@ const Orders: React.FC = () => {
 
   const handleAddonsSave = ({
     addons,
+    allowedAddonIds,
     note,
     size,
     variantId,
   }: {
     addons: { id: number; name: string; price: number }[];
+    allowedAddonIds: number[];
     note: string;
     size: string;
     variantId?: number;
   }) => {
     if (!modalItem) return;
-    const totalAddonPrice = addons.reduce((sum, addon) => sum + addon.price, 0);
+    const approvedAddonIdSet = new Set<number>(allowedAddonIds);
+    const approvedAddons = addons.filter((addon) => approvedAddonIdSet.has(addon.id));
+    const totalAddonPrice = approvedAddons.reduce((sum, addon) => sum + addon.price, 0);
 
     const customizedItem = {
       ...modalItem,
+      allowedAddonIds,
       price: modalItem.price + totalAddonPrice,
       size,
       ...(variantId != null ? { variantId } : {}),
-      addOns: addons.map((addon) => ({
+      addOns: approvedAddons.map((addon) => ({
         id: String(addon.id),
         name: addon.name,
         price: addon.price,
@@ -688,17 +720,20 @@ const Orders: React.FC = () => {
     try {
       const tableIdNum = Number(String(currentOrder?.tableId).replace(/\D/g, "")) || 2;
       const payload = {
-        items: items.map((i: OrderItem) => ({
-          item_id: Number(i.itemId),
-          item_Quentry: i.quantity,
-          item_size: i.size || "M",
-          ...(i.addOns?.[0] && Number.isSafeInteger(Number(i.addOns[0].id)) && Number(i.addOns[0].id) > 0
-            ? { item_Addons_id: Number(i.addOns[0].id) }
-            : {}),
-          ...(i.variantId != null ? { item_Variants_id: i.variantId } : {}),
-          item_note: i.notes || "",
-          item_status: "Preparing",
-        })),
+        items: items.map((i: OrderItem) => {
+          const addonId = Number(i.addOns?.[0]?.id);
+          const isApprovedAddon =
+            Number.isSafeInteger(addonId) && i.allowedAddonIds?.includes(addonId);
+          return {
+            item_id: Number(i.itemId),
+            item_Quentry: i.quantity,
+            item_size: i.size || "M",
+            ...(isApprovedAddon ? { item_Addons_id: addonId } : {}),
+            ...(i.variantId != null ? { item_Variants_id: i.variantId } : {}),
+            item_note: i.notes || "",
+            item_status: "Preparing",
+          };
+        }),
         Tax: tax,
         Customer_id: 25,
         Dining_Option: "Dine in",

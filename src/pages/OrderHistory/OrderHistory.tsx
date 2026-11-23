@@ -162,6 +162,7 @@ const OrderHistory = () => {
   const {
     data: rangeData,
     isLoading: rangeLoading,
+    isFetching: rangeFetching,
     isError: rangeError,
     refetch: rangeRefetch,
   } = useGetOrderHistoryByDateRangeQuery(
@@ -172,6 +173,7 @@ const OrderHistory = () => {
   const {
     data: statusData,
     isLoading: statusLoading,
+    isFetching: statusFetching,
     isError: statusError,
     refetch: statusRefetch,
   } = useGetOrderHistoryByStatusQuery(
@@ -182,6 +184,7 @@ const OrderHistory = () => {
   const {
     data: allData,
     isLoading: allLoading,
+    isFetching: allFetching,
     isError: allError,
     refetch: allRefetch,
   } = useGetAllOrderHistoryQuery(
@@ -200,23 +203,26 @@ const OrderHistory = () => {
   // Determine active data source
   let data;
   let isLoading;
+  let isFetching;
   let isError;
   let activeRefetch;
 
-  isLoading = allLoading || rangeLoading || statusLoading;
   if (!skipDate) {
     data = rangeData;
     isLoading = rangeLoading;
+    isFetching = rangeFetching;
     isError = rangeError;
     activeRefetch = rangeRefetch;
   } else if (!skipStatus) {
     data = statusData;
     isLoading = statusLoading;
+    isFetching = statusFetching;
     isError = statusError;
     activeRefetch = statusRefetch;
   } else {
     data = allData;
     isLoading = allLoading;
+    isFetching = allFetching;
     isError = allError;
     activeRefetch = allRefetch;
   }
@@ -463,9 +469,14 @@ const OrderHistory = () => {
         <Invoice onBack={() => setActiveTab('orders')} />
       ) : (
         <>
-          {isLoading ? (
-            <div className="flex items-center justify-center w-full min-h-[60vh]">
-                 <Loader />
+          {isLoading || isFetching ? (
+            <div
+              role="status"
+              aria-live="polite"
+              aria-label={t('Loading order history')}
+              className="flex min-h-[60vh] w-full items-center justify-center"
+            >
+              <Loader />
             </div>
 
           ) : isError || orders.length === 0 ? (

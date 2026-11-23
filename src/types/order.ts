@@ -72,6 +72,8 @@ export interface OrderItem {
   description?: string;
   itemType?: string;
   addOns?: { id: string; name: string; price: number }[];
+  allowedAddonIds?: number[];
+  allowedModifiers?: string[];
   preparationStation?: PreparationStation;
   categoryName?: string;
   image?: string | null;

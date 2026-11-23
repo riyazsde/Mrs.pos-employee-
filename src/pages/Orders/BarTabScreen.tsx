@@ -354,7 +354,7 @@ const BarTabScreen: React.FC<Props> = ({ onBack }) => {
   const [showAddTabModal, setShowAddTabModal] = useState(false);
   const [showAddItemModal, setShowAddItemModal] = useState<{ tabId: number; tabName: string } | null>(null);
   const [paymentTarget, setPaymentTarget] = useState<BarTab | null>(null);
-  const [selectedPaymentOptionId, setSelectedPaymentOptionId] = useState<number | 'stripe' | null>(null);
+  const [selectedPaymentOptionKey, setSelectedPaymentOptionKey] = useState<string | null>(null);
   const [closeTabError, setCloseTabError] = useState('');
 
   // Form state
@@ -492,8 +492,8 @@ const BarTabScreen: React.FC<Props> = ({ onBack }) => {
 
   const handleCloseTab = async () => {
     if (!paymentTarget || closing || closeSubmissionLock.current) return;
-    const isStripeSelected = selectedPaymentOptionId === 'stripe';
-    const selectedOption = paymentOptions.find((option) => option.id === selectedPaymentOptionId);
+    const isStripeSelected = selectedPaymentOptionKey === 'stripe';
+    const selectedOption = paymentOptions.find((option) => option.key === selectedPaymentOptionKey);
     if (!isStripeSelected && !selectedOption) {
       setCloseTabError(t('Choose a configured payment method.'));
       return;
@@ -531,7 +531,7 @@ const BarTabScreen: React.FC<Props> = ({ onBack }) => {
       }
       toast.success(getResponseMessage(response) || t('Bar tab payment confirmed.'));
       setPaymentTarget(null);
-      setSelectedPaymentOptionId(null);
+      setSelectedPaymentOptionKey(null);
       refetchTabs();
     } catch (error: unknown) {
       console.error('Failed to close bar tab:', error);
@@ -549,11 +549,16 @@ const BarTabScreen: React.FC<Props> = ({ onBack }) => {
       ? paymentsRes.data
       : []
   )
-    .map((option: any) => ({
-      id: Number(option.Payment_Options_id ?? option.id),
-      name: String(option.option ?? option.title ?? option.Name ?? option.name ?? '').trim(),
-      details: typeof option.Details === 'string' ? option.Details : undefined,
-    }))
+    .map((option: any, index: number) => {
+      const id = Number(option.Payment_Options_id ?? option.id);
+      const name = String(option.option ?? option.title ?? option.Name ?? option.name ?? '').trim();
+      return {
+        id,
+        key: `${id}:${name.toLowerCase()}:${index}`,
+        name,
+        details: typeof option.Details === 'string' ? option.Details : undefined,
+      };
+    })
     .filter((option: { id: number; name: string }) =>
       Number.isFinite(option.id) && option.id > 0 && option.name.length > 0,
     );
@@ -683,7 +688,7 @@ const BarTabScreen: React.FC<Props> = ({ onBack }) => {
                     <button
                       onClick={() => {
                         setCloseTabError('');
-                        setSelectedPaymentOptionId(null);
+                        setSelectedPaymentOptionKey(null);
                         setPaymentTarget(tab);
                       }}
                       className="flex-1 bg-white border border-gray-200 text-gray-700 py-1.5 rounded-md text-xs font-bold hover:bg-gray-50 transition-all"
@@ -999,7 +1004,7 @@ const BarTabScreen: React.FC<Props> = ({ onBack }) => {
                 onClick={() => {
                   if (closing) return;
                   setPaymentTarget(null);
-                  setSelectedPaymentOptionId(null);
+                  setSelectedPaymentOptionKey(null);
                   setCloseTabError('');
                 }}
                 disabled={closing}
@@ -1057,7 +1062,7 @@ const BarTabScreen: React.FC<Props> = ({ onBack }) => {
               <div className="space-y-2 mb-4">
                 <label
                   className={`flex items-center justify-between gap-3 rounded-lg border px-4 py-2 text-sm cursor-pointer transition-colors ${
-                    selectedPaymentOptionId === 'stripe'
+                    selectedPaymentOptionKey === 'stripe'
                       ? 'border-[#8E24AA] bg-[#F3E5F5]'
                       : 'border-gray-200 hover:border-[#8E24AA]'
                   }`}
@@ -1070,9 +1075,9 @@ const BarTabScreen: React.FC<Props> = ({ onBack }) => {
                     type="radio"
                     name="bar-tab-payment-method"
                     value="stripe"
-                    checked={selectedPaymentOptionId === 'stripe'}
+                    checked={selectedPaymentOptionKey === 'stripe'}
                     onChange={() => {
-                      setSelectedPaymentOptionId('stripe');
+                      setSelectedPaymentOptionKey('stripe');
                       setCloseTabError('');
                     }}
                     disabled={closing}
@@ -1093,11 +1098,11 @@ const BarTabScreen: React.FC<Props> = ({ onBack }) => {
                     </button>
                   </div>
                 ) : paymentOptions.length > 0 ? (
-                  paymentOptions.map((option: { id: number; name: string; details?: string }) => (
+                  paymentOptions.map((option: { id: number; key: string; name: string; details?: string }) => (
                     <label
-                      key={option.id}
+                      key={option.key}
                       className={`flex items-center justify-between gap-3 rounded-lg border px-4 py-2 text-sm cursor-pointer transition-colors ${
-                        selectedPaymentOptionId === option.id
+                        selectedPaymentOptionKey === option.key
                           ? 'border-[#8E24AA] bg-[#F3E5F5]'
                           : 'border-gray-200 hover:border-[#8E24AA]'
                       }`}
@@ -1110,9 +1115,9 @@ const BarTabScreen: React.FC<Props> = ({ onBack }) => {
                         type="radio"
                         name="bar-tab-payment-method"
                         value={option.id}
-                        checked={selectedPaymentOptionId === option.id}
+                        checked={selectedPaymentOptionKey === option.key}
                         onChange={() => {
-                          setSelectedPaymentOptionId(option.id);
+                          setSelectedPaymentOptionKey(option.key);
                           setCloseTabError('');
                         }}
                         disabled={closing}
@@ -1137,7 +1142,7 @@ const BarTabScreen: React.FC<Props> = ({ onBack }) => {
                   onClick={() => {
                     if (closing) return;
                     setPaymentTarget(null);
-                    setSelectedPaymentOptionId(null);
+                    setSelectedPaymentOptionKey(null);
                     setCloseTabError('');
                   }}
                   disabled={closing}
@@ -1150,8 +1155,8 @@ const BarTabScreen: React.FC<Props> = ({ onBack }) => {
                   onClick={handleCloseTab}
                   disabled={
                     closing ||
-                    (selectedPaymentOptionId !== 'stripe' && paymentOptionsLoading) ||
-                    selectedPaymentOptionId === null
+                    (selectedPaymentOptionKey !== 'stripe' && paymentOptionsLoading) ||
+                    selectedPaymentOptionKey === null
                   }
                   className="flex-1 rounded-lg bg-[#8E24AA] py-2 text-sm font-bold text-white disabled:opacity-50"
                 >
