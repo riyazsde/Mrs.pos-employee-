@@ -76,6 +76,19 @@ const getDateRange = (filter: string, customStart = '', customEnd = '') => {
   return null;
 };
 
+const toUtcDateBoundary = (date: string, endOfDay = false) => {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Date(
+    year,
+    month - 1,
+    day,
+    endOfDay ? 23 : 0,
+    endOfDay ? 59 : 0,
+    endOfDay ? 59 : 0,
+    endOfDay ? 999 : 0,
+  ).toISOString();
+};
+
 // ============================================================
 // Main OrderHistory Component
 // ============================================================
@@ -130,6 +143,12 @@ const OrderHistory = () => {
     walkthroughSteps[walkthroughStep]?.selector === '.order-history-date-dropdown';
 
   const dateRange = getDateRange(dateFilter, customStartDate, customEndDate);
+  const apiDateRange = dateRange
+    ? {
+        start_date: toUtcDateBoundary(dateRange.start_date),
+        end_date: toUtcDateBoundary(dateRange.end_date, true),
+      }
+    : null;
   const page = 1;
   const limit = 100;
 
@@ -146,7 +165,7 @@ const OrderHistory = () => {
     isError: rangeError,
     refetch: rangeRefetch,
   } = useGetOrderHistoryByDateRangeQuery(
-    { start_date: dateRange?.start_date, end_date: dateRange?.end_date, page, limit },
+    { start_date: apiDateRange?.start_date, end_date: apiDateRange?.end_date, page, limit },
     { skip: skipDate }
   );
 

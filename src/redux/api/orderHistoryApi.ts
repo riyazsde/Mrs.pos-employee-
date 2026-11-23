@@ -16,7 +16,7 @@ export const orderHistoryApi = createApi({
   endpoints: (builder) => ({
     getAllOrderHistory: builder.query<any, any>({
       query: ({ page = 1, limit = 10, search = '', order_status = '', client_mobile_no = '', table_id = '', floor_id = '' }) =>
-        `/api/v1/restaurant/pos_order/getall?page=${page}&limit=${limit}&search=${encodeURIComponent(search)}&order_status=${encodeURIComponent(order_status)}&client_mobile_no=${encodeURIComponent(client_mobile_no)}&table_id=${encodeURIComponent(table_id)}&floor_id=${encodeURIComponent(floor_id)}`,
+        `/api/v1/employee/pos_order/getall?page=${page}&limit=${limit}&search=${encodeURIComponent(search)}&order_status=${encodeURIComponent(order_status)}&client_mobile_no=${encodeURIComponent(client_mobile_no)}&table_id=${encodeURIComponent(table_id)}&floor_id=${encodeURIComponent(floor_id)}`,
       transformResponse: (response: any) => response,
       providesTags: (result) =>
         result
@@ -27,8 +27,15 @@ export const orderHistoryApi = createApi({
           : [{ type: 'OrderHistory' as const, id: 'LIST' }],
     }),
     getOrderHistoryByDateRange: builder.query<any, any>({
-      query: ({ start_date, end_date, page = 1, limit = 10 }) =>
-        `/api/v1/restaurant/pos_order/getall?start_date=${start_date}&end_date=${end_date}&page=${page}&limit=${limit}`,
+      query: ({ start_date, end_date, page = 1, limit = 10 }) => {
+        const params = new URLSearchParams({
+          start_date,
+          end_date,
+          page: String(page),
+          limit: String(limit),
+        });
+        return `/api/v1/employee/pos_order/getall?${params.toString()}`;
+      },
       transformResponse: (response: any) => response,
       providesTags: (result) =>
         result
@@ -40,7 +47,7 @@ export const orderHistoryApi = createApi({
     }),
     getOrderHistoryByStatus: builder.query<any, any>({
       query: ({ status, page = 1, limit = 10 }) =>
-        `/api/v1/restaurant/pos_order/getall?order_status=${encodeURIComponent(status)}&page=${page}&limit=${limit}`,
+        `/api/v1/employee/pos_order/getall?order_status=${encodeURIComponent(status)}&page=${page}&limit=${limit}`,
       transformResponse: (response: any) => response,
       providesTags: (result) =>
         result

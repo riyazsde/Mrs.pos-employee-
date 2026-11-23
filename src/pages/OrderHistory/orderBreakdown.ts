@@ -3,6 +3,7 @@ type OrderRecord = {
   UpdatedAt?: unknown;
   created_at?: unknown;
   createdAt?: unknown;
+  status_changed_at?: unknown;
   Dining_Option?: unknown;
   DiningOption?: unknown;
   dining_option?: unknown;
@@ -83,6 +84,20 @@ export const getOrderCreatedAt = (
   if (typeof timestamp !== 'string' && !(timestamp instanceof Date)) return null;
   const createdAt = timestamp instanceof Date ? timestamp : new Date(timestamp);
   return Number.isFinite(createdAt.getTime()) ? createdAt : null;
+};
+
+export const getOrderStatusChangedAt = (
+  order: Pick<
+    OrderRecord,
+    'status_changed_at' | 'CreateAt' | 'UpdatedAt' | 'created_at' | 'createdAt'
+  >,
+): Date | null => {
+  const timestamp = order.status_changed_at;
+  if (typeof timestamp === 'string' || timestamp instanceof Date) {
+    const changedAt = timestamp instanceof Date ? timestamp : new Date(timestamp);
+    if (Number.isFinite(changedAt.getTime())) return changedAt;
+  }
+  return getOrderCreatedAt(order);
 };
 
 type OrderLineRecord = {

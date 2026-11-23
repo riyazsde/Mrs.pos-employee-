@@ -135,7 +135,7 @@ export const quickOrderApi = createApi({
     // --- POS ORDERS ---
     createOrder: builder.mutation<ApiResponse<ServerPosOrder>, PosOrderCreateBody>({
       query: (body) => ({
-        url: '/api/v1/restaurant/pos_order/create',
+        url: '/api/v1/employee/pos_order/create',
         method: 'POST',
         body,
       }),
@@ -144,7 +144,7 @@ export const quickOrderApi = createApi({
 
     updateOrder: builder.mutation<ApiResponse<ServerPosOrder>, PosOrderUpdateBody>({
       query: ({ id, ...body }) => ({
-        url: '/api/v1/restaurant/pos_order/update',
+        url: '/api/v1/employee/pos_order/update',
         method: 'PUT',
         body: { id, ...body },
       }),
@@ -182,8 +182,8 @@ export const quickOrderApi = createApi({
 
     updateOrderStatus: builder.mutation<ApiResponse<ServerPosOrder>, UpdateOrderStatusBody>({
       query: (body) => ({
-        url: '/api/v1/restaurant/pos_order/update-status',
-        method: 'PUT',
+        url: '/api/v1/employee/pos_order/update-status',
+        method: 'PATCH',
         body,
       }),
       invalidatesTags: (_r, _e, arg) => [{ type: 'Order', id: arg.id }, 'OrderList', 'TableStatus'],
@@ -269,8 +269,8 @@ export const quickOrderApi = createApi({
       query: (arg) => {
         const filter = (arg as any)?.filter;
         return filter
-          ? `/api/v1/restaurant/pos_order/getall?filter=${filter}`
-          : '/api/v1/restaurant/pos_order/getall';
+          ? `/api/v1/employee/pos_order/getall?filter=${encodeURIComponent(filter)}`
+          : '/api/v1/employee/pos_order/getall';
       },
       providesTags: ['OrderList'],
     }),

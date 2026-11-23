@@ -10,9 +10,9 @@ import {
 } from "@/redux/api/quickOrderSlice";
 import {
   formatOrderMoney,
-  getOrderCreatedAt,
   getOrderFulfillmentType,
   getOrderHistoryBreakdown,
+  getOrderStatusChangedAt,
   getOrderTableContext,
   isOrderPaid,
 } from './orderBreakdown';
@@ -26,8 +26,19 @@ const getMinutesAgo = (createdAt: Date | null) => {
 
 const StatusBadge = ({ order }: { order: any }) => {
   const { t } = useTranslation();
-  const minutes = getMinutesAgo(getOrderCreatedAt(order));
+  const minutes = getMinutesAgo(getOrderStatusChangedAt(order));
   const status = order.order_status || order.Order_Status;
+  const elapsedLabel = (elapsedMinutes: number) => {
+    if (elapsedMinutes >= 1440) {
+      const days = Math.floor(elapsedMinutes / 1440);
+      return t(days === 1 ? 'Started {{days}} day ago' : 'Started {{days}} days ago', { days });
+    }
+    if (elapsedMinutes >= 60) {
+      const hours = Math.floor(elapsedMinutes / 60);
+      return t(hours === 1 ? 'Started {{hours}} hr ago' : 'Started {{hours}} hrs ago', { hours });
+    }
+    return t('Started {{minutes}} min ago', { minutes: elapsedMinutes });
+  };
 
   if (status === 'Preparing' || status === 'In_Kitchen' || status === 'Cooking') {
     return (
@@ -38,7 +49,7 @@ const StatusBadge = ({ order }: { order: any }) => {
         </div>
         {minutes !== null && (
           <span className="text-[#FF9800] text-[8px] font-semibold">
-            {t('Started {{minutes}} min ago', { minutes })}
+            {elapsedLabel(minutes)}
           </span>
         )}
       </div>
@@ -60,7 +71,7 @@ const StatusBadge = ({ order }: { order: any }) => {
         <span>{t('Cancelled')}</span>
         {minutes !== null && (
           <span className="text-[#F44336] text-[8px] font-semibold">
-            {t('Started {{minutes}} min ago', { minutes })}
+            {elapsedLabel(minutes)}
           </span>
         )}
       </div>
