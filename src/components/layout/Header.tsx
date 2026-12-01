@@ -263,7 +263,7 @@ const Header: React.FC = () => {
   /* ---------------- Render ---------------- */
   return (
     <header
-      className="fixed top-0 right-0 z-40 hidden lg:flex items-center justify-between px-8 py-4 bg-white border-r border-[#00000033] shadow-[0px_9px_26px_0px_#0000000D]"
+      className="fixed top-0 right-0 z-[60] hidden lg:flex items-center justify-between px-8 py-4 bg-white border-r border-[#00000033] shadow-[0px_9px_26px_0px_#0000000D]"
       style={{ left: 'var(--sidebar-width, 260px)' }}
     >
       {/* Left side: Search bar */}
