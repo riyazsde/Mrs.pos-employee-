@@ -325,9 +325,11 @@ const Orders: React.FC = () => {
   const [showCancelModal, setShowCancelModal] = useState(false);
 
   const [modalItem, setModalItem] = useState<any>(null);
-  const [selectedVariant, setSelectedVariant] = useState<{ size: string; variantId?: number }>({
-    size: "S",
-  });
+  const [selectedVariant, setSelectedVariant] = useState<{
+    size: string;
+    variantId?: number;
+    allowedVariantIds: number[];
+  }>({ size: "S", allowedVariantIds: [] });
 
   const [isSendingKitchen, setIsSendingKitchen] = useState(false);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
@@ -675,12 +677,14 @@ const Orders: React.FC = () => {
   const handleAddonsSave = ({
     addons,
     allowedAddonIds,
+    allowedVariantIds,
     note,
     size,
     variantId,
   }: {
     addons: { id: number; name: string; price: number }[];
     allowedAddonIds: number[];
+    allowedVariantIds: number[];
     note: string;
     size: string;
     variantId?: number;
@@ -693,6 +697,7 @@ const Orders: React.FC = () => {
     const customizedItem = {
       ...modalItem,
       allowedAddonIds,
+      allowedVariantIds,
       price: modalItem.price + totalAddonPrice,
       size,
       ...(variantId != null ? { variantId } : {}),
@@ -759,12 +764,17 @@ const Orders: React.FC = () => {
           const addonId = Number(i.addOns?.[0]?.id);
           const isApprovedAddon =
             Number.isSafeInteger(addonId) && i.allowedAddonIds?.includes(addonId);
+          const variantId = i.variantId;
+          const isApprovedVariant =
+            variantId != null &&
+            Number.isSafeInteger(variantId) &&
+            i.allowedVariantIds?.includes(variantId);
           return {
             item_id: Number(i.itemId),
             item_Quentry: i.quantity,
             item_size: i.size || "M",
             ...(isApprovedAddon ? { item_Addons_id: addonId } : {}),
-            ...(i.variantId != null ? { item_Variants_id: i.variantId } : {}),
+            ...(isApprovedVariant ? { item_Variants_id: variantId } : {}),
             item_note: i.notes || "",
             item_status: "Preparing",
           };
@@ -811,12 +821,19 @@ const Orders: React.FC = () => {
 
       await sendToKitchen({
         id: orderId,
-        items: items.map((i: OrderItem) => ({
-          item_id: Number(i.itemId),
-          ...(i.variantId != null ? { item_Variants_id: i.variantId } : {}),
-          item_size: i.size || "M",
-          item_note: i.notes || "",
-        })),
+        items: items.map((i: OrderItem) => {
+          const variantId = i.variantId;
+          const isApprovedVariant =
+            variantId != null &&
+            Number.isSafeInteger(variantId) &&
+            i.allowedVariantIds?.includes(variantId);
+          return {
+            item_id: Number(i.itemId),
+            ...(isApprovedVariant ? { item_Variants_id: variantId } : {}),
+            item_size: i.size || "M",
+            item_note: i.notes || "",
+          };
+        }),
       }).unwrap();
 
       await updateOrderStatus({ id: orderId, Order_Status: "In_Kitchen" }).unwrap();
@@ -1524,6 +1541,7 @@ const Orders: React.FC = () => {
         item={modalItem}
         selectedSize={selectedVariant.size}
         selectedVariantId={selectedVariant.variantId}
+        allowedVariantIds={selectedVariant.allowedVariantIds}
         tableId={currentOrder?.tableId || undefined}
         onToast={showToast}
         onClose={() => setShowAddonModal(false)}

@@ -6,12 +6,16 @@ import { useTranslation } from 'react-i18next';
 interface ItemDetailsModalProps {
   open: boolean;
   item: OrderItem | null;
-  variants?: { id?: number; name: string }[];
+  variants?: { id: number; name: string }[];
   variantsLoading?: boolean;
   variantsError?: boolean;
   onClose: () => void;
   onRetryVariants?: () => void;
-  onSelect: (variant: { size: string; variantId?: number }) => void;
+  onSelect: (variant: {
+    size: string;
+    variantId?: number;
+    allowedVariantIds: number[];
+  }) => void;
 }
 
 const sizes = ["S", "M", "L"];
@@ -165,6 +169,7 @@ const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
               onSelect({
                 size: selectedSize,
                 ...(selectedVariant?.id != null ? { variantId: selectedVariant.id } : {}),
+                allowedVariantIds: variants.map((variant) => variant.id),
               });
               onClose();
             }}

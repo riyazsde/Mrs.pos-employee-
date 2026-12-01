@@ -8,12 +8,14 @@ interface AddonsModalProps {
   item: OrderItem | null;
   selectedSize?: string; // Made optional to resolve TS errors
   selectedVariantId?: number;
+  allowedVariantIds: number[];
   tableId?: string;
   onToast: (message: string, type: "error" | "info") => void;
   onClose: () => void;
   onSave: (data: {
     addons: { id: number; name: string; price: number }[];
     allowedAddonIds: number[];
+    allowedVariantIds: number[];
     note: string;
     size: string;
     variantId?: number;
@@ -27,6 +29,7 @@ const AddonsModal: React.FC<AddonsModalProps> = ({
   item,
   selectedSize = "S",
   selectedVariantId,
+  allowedVariantIds,
   tableId,
   onToast,
   onClose,
@@ -221,6 +224,7 @@ const AddonsModal: React.FC<AddonsModalProps> = ({
                 onSave({
                   addons: selectedAddon ? [selectedAddon] : [],
                   allowedAddonIds: configuredAddons.map((addon) => addon.id),
+                  allowedVariantIds,
                   note: combinedNote,
                   size: selectedSize,
                   ...(selectedVariantId != null ? { variantId: selectedVariantId } : {}),

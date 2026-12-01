@@ -73,6 +73,7 @@ export interface OrderItem {
   itemType?: string;
   addOns?: { id: string; name: string; price: number }[];
   allowedAddonIds?: number[];
+  allowedVariantIds?: number[];
   allowedModifiers?: string[];
   preparationStation?: PreparationStation;
   categoryName?: string;
