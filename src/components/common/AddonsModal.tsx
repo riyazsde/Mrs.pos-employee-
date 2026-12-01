@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import type { OrderItem } from "@/types/order";
 import { useTranslation } from 'react-i18next';
-import { useGetAllItemAddonsQuery } from "@/redux/api/quickOrderSlice";
+import { useGetItemMappedAddonsQuery } from "@/redux/api/quickOrderSlice";
 
 interface AddonsModalProps {
   open: boolean;
@@ -9,9 +9,11 @@ interface AddonsModalProps {
   selectedSize?: string; // Made optional to resolve TS errors
   selectedVariantId?: number;
   tableId?: string;
+  onToast: (message: string, type: "error" | "info") => void;
   onClose: () => void;
   onSave: (data: {
     addons: { id: number; name: string; price: number }[];
+    allowedAddonIds: number[];
     note: string;
     size: string;
     variantId?: number;
@@ -26,12 +28,21 @@ const AddonsModal: React.FC<AddonsModalProps> = ({
   selectedSize = "S",
   selectedVariantId,
   tableId,
+  onToast,
   onClose,
   onSave,
 }) => {
   const { t } = useTranslation();
-  const { data: addonsResponse, isLoading: isLoadingAddons, isError: addonsError, refetch } =
-    useGetAllItemAddonsQuery(undefined, { skip: !open });
+  const {
+    data: addonsResponse,
+    isLoading,
+    isFetching,
+    isError,
+    refetch,
+  } = useGetItemMappedAddonsQuery(item?.itemId ?? "", {
+    skip: !open || !item?.itemId,
+    refetchOnMountOrArgChange: true,
+  });
   const [selectedAddonId, setSelectedAddonId] = useState<number | null>(null);
   const [selectedFreeModifiers, setSelectedFreeModifiers] = useState<string[]>([]);
   const [note, setNote] = useState("");
@@ -49,13 +60,53 @@ const AddonsModal: React.FC<AddonsModalProps> = ({
     const id = Number(addon.item_Addons_id);
     const price = Number(addon.prices);
     const name = typeof addon.Addons === "string" ? addon.Addons.trim() : "";
-    return Number.isSafeInteger(id) && id > 0 && Number.isFinite(price) && price >= 0 && name
+    const status = addon.Status ?? addon.status;
+    const inactive =
+      status === false ||
+      status === 0 ||
+      (typeof status === "string" &&
+        ["false", "0", "inactive"].includes(status.trim().toLowerCase()));
+    return !inactive &&
+      Number.isSafeInteger(id) &&
+      id > 0 &&
+      Number.isFinite(price) &&
+      price >= 0 &&
+      name
       ? [{ id, name, price }]
       : [];
   });
-  const hasInvalidAddons = configuredAddons.length !== rawAddons.length;
+  const hasInvalidAddons = rawAddons.some((addon) => {
+    const id = Number(addon.item_Addons_id);
+    const status = addon.Status ?? addon.status;
+    const inactive =
+      status === false ||
+      status === 0 ||
+      (typeof status === "string" &&
+        ["false", "0", "inactive"].includes(status.trim().toLowerCase()));
+    if (inactive) return false;
+    const price = Number(addon.prices);
+    const name = typeof addon.Addons === "string" ? addon.Addons.trim() : "";
+    return !Number.isSafeInteger(id) || id <= 0 || !Number.isFinite(price) || price < 0 || !name;
+  });
   const selectedAddon = configuredAddons.find((addon) => addon.id === selectedAddonId);
-  const isSaveDisabled = isLoadingAddons || addonsError || !item;
+  const isSaveDisabled = isLoading || isError || !item;
+  useEffect(() => {
+    if (!open || !item?.itemId || isFetching) return;
+    if (isError) {
+      onToast(t("Could not load add-ons."), "error");
+    } else if (addonsResponse && configuredAddons.length === 0) {
+      onToast(t("No add-ons available for this item."), "info");
+    }
+  }, [
+    open,
+    item?.itemId,
+    isFetching,
+    isError,
+    addonsResponse,
+    configuredAddons.length,
+    onToast,
+    t,
+  ]);
   const combinedNote = [
     selectedFreeModifiers.join(", "),
     note.trim(),
@@ -114,11 +165,15 @@ const AddonsModal: React.FC<AddonsModalProps> = ({
               ))}
             </div>
             <div className="flex flex-col gap-2 mb-8">
-              {isLoadingAddons && <p className="text-sm text-gray-500">{t("Loading add-ons…")}</p>}
-              {addonsError && (
+              {isLoading && <p className="text-sm text-gray-500">{t("Loading add-ons…")}</p>}
+              {isError && (
                 <div className="text-sm text-red-600">
                   <p>{t("Could not load add-ons.")}</p>
-                  <button type="button" className="underline" onClick={() => void refetch()}>
+                  <button
+                    type="button"
+                    className="underline"
+                    onClick={() => void refetch()}
+                  >
                     {t("Retry")}
                   </button>
                 </div>
@@ -126,7 +181,7 @@ const AddonsModal: React.FC<AddonsModalProps> = ({
               {hasInvalidAddons && (
                 <p className="text-sm text-red-600">{t("Some add-ons have invalid configuration and were omitted.")}</p>
               )}
-              {!isLoadingAddons && !addonsError && configuredAddons.length === 0 && (
+              {!isLoading && !isError && configuredAddons.length === 0 && (
                 <p className="text-sm text-gray-500">{t("No paid add-ons are configured.")}</p>
               )}
               {configuredAddons.map((addon) => (
@@ -165,6 +220,7 @@ const AddonsModal: React.FC<AddonsModalProps> = ({
               onClick={() => {
                 onSave({
                   addons: selectedAddon ? [selectedAddon] : [],
+                  allowedAddonIds: configuredAddons.map((addon) => addon.id),
                   note: combinedNote,
                   size: selectedSize,
                   ...(selectedVariantId != null ? { variantId: selectedVariantId } : {}),

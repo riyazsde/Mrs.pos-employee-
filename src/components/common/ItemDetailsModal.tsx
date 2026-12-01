@@ -7,7 +7,10 @@ interface ItemDetailsModalProps {
   open: boolean;
   item: OrderItem | null;
   variants?: { id?: number; name: string }[];
+  variantsLoading?: boolean;
+  variantsError?: boolean;
   onClose: () => void;
+  onRetryVariants?: () => void;
   onSelect: (variant: { size: string; variantId?: number }) => void;
 }
 
@@ -17,7 +20,10 @@ const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
   open,
   item,
   variants = [],
+  variantsLoading = false,
+  variantsError = false,
   onClose,
+  onRetryVariants,
   onSelect,
 }) => {
   const { t } = useTranslation();
@@ -26,10 +32,14 @@ const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
 
   useEffect(() => {
     if (open) {
-      setSelectedSize("S");
+      setSelectedSize(
+        variants.find((variant) => variant.name.toUpperCase() === "S")?.name ??
+          variants[0]?.name ??
+          "S",
+      );
       setShowFullDesc(false);
     }
-  }, [open, item?.itemId]);
+  }, [open, item?.itemId, variants]);
 
   if (!open || !item) return null;
 
@@ -37,6 +47,13 @@ const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
   const descPreview = item.description && item.description.length > 80 && !showFullDesc
     ? item.description.slice(0, 80) + "..."
     : item.description;
+  const selectedVariant = variants.find(
+    (variant) => variant.name.toUpperCase() === selectedSize,
+  );
+  const canSelectSize =
+    !variantsLoading &&
+    !variantsError &&
+    selectedVariant != null;
 
   return (
     <div
@@ -91,8 +108,33 @@ const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
           {/* Size */}
           <div className="w-full mb-6">
             <div className="font-semibold mb-2 text-left">{t("Size")}</div>
+            {variantsLoading && (
+              <p className="text-sm text-gray-500">{t("Loading item sizes…")}</p>
+            )}
+            {variantsError && (
+              <div className="text-sm text-red-600">
+                <p>{t("Could not load item sizes.")}</p>
+                {onRetryVariants && (
+                  <button
+                    type="button"
+                    className="underline"
+                    onClick={onRetryVariants}
+                  >
+                    {t("Retry")}
+                  </button>
+                )}
+              </div>
+            )}
+            {!variantsLoading && !variantsError && variants.length === 0 && (
+            <p className="text-sm text-gray-500">
+              {t("No sizes available for this item.")}
+            </p>
+            )}
+            {!variantsLoading && !variantsError && variants.length > 0 && (
             <div className="flex gap-3 justify-start">
-              {sizes.map((size) => (
+              {sizes.filter((size) =>
+                variants.some((variant) => variant.name === size),
+              ).map((size) => (
                 <button
                   key={size}
                   className={`w-14 h-10 rounded-xl border font-semibold text-base transition-all flex items-center justify-center  ${
@@ -107,6 +149,7 @@ const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
                 </button>
               ))}
             </div>
+            )}
           </div>
         </div>
         {/* Footer */}
@@ -116,11 +159,9 @@ const ItemDetailsModal: React.FC<ItemDetailsModalProps> = ({
             <span className="text-xl font-bold text-primary-gradient">{item.price}  {t("XOF")}</span>
           </div>
           <button
-            className="px-10 py-2 rounded-xl text-white font-semibold bg-gradient-to-r from-[#6A1B9A] to-[#D32F2F] shadow hover:opacity-90 transition-all text-lg"
+            disabled={!canSelectSize}
+            className="px-10 py-2 rounded-xl text-white font-semibold bg-gradient-to-r from-[#6A1B9A] to-[#D32F2F] shadow hover:opacity-90 transition-all text-lg disabled:opacity-50 disabled:cursor-not-allowed"
             onClick={() => {
-              const selectedVariant = variants.find(
-                (variant) => variant.name.toUpperCase() === selectedSize,
-              );
               onSelect({
                 size: selectedSize,
                 ...(selectedVariant?.id != null ? { variantId: selectedVariant.id } : {}),

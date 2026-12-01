@@ -73,8 +73,18 @@ export const quickOrderApi = createApi({
       query: () => '/api/v1/restaurant/item_variants/getbyauth',
     }),
 
+    getItemMappedVariants: builder.query<ApiResponse<any[]>, number | string>({
+      query: (itemId) =>
+        `/api/v1/restaurant/item_map_variants/getbyitemid/${encodeURIComponent(itemId)}`,
+    }),
+
     getAllItemAddons: builder.query<ApiResponse<any[]>, void>({
       query: () => '/api/v1/restaurant/item_addons/getbyauth',
+    }),
+
+    getItemMappedAddons: builder.query<ApiResponse<any[]>, number | string>({
+      query: (itemId) =>
+        `/api/v1/restaurant/item_map_addons/getbyitemid/${encodeURIComponent(itemId)}`,
     }),
 
     getAllKitchens: builder.query<ApiResponse<any[]>, void>({
@@ -376,7 +386,9 @@ export const {
   useGetAllItemTypesQuery,
   useGetAllItemsQuery,
   useGetAllItemVariantsQuery,
+  useGetItemMappedVariantsQuery,
   useGetAllItemAddonsQuery,
+  useGetItemMappedAddonsQuery,
   useGetAllKitchensQuery,
   useGetAllFloorsQuery,
   useGetAllTablesQuery,

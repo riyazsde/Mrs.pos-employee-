@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useCallback, useEffect, useState, useMemo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useOrderFlowStore, useWalkthroughUIStore } from "@/store/zustandStores";
@@ -8,7 +8,7 @@ import type { OrderItem } from "@/types/order";
 import {
   useGetAllItemsQuery,
   useGetAllItemTypesQuery,
-  useGetAllItemVariantsQuery,
+  useGetItemMappedVariantsQuery,
   useGetAllFloorsQuery,
   useCreateOrderMutation,
   useCreateSplitPaymentMutation,
@@ -335,14 +335,23 @@ const Orders: React.FC = () => {
 
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" | "info" } | null>(null);
 
-  const showToast = (message: string, type: "success" | "error" | "info" = "success") => {
+  const showToast = useCallback((message: string, type: "success" | "error" | "info" = "success") => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 3500);
-  };
+  }, []);
 
   const { data: itemTypesData, isFetching: isFetchingTypes } = useGetAllItemTypesQuery({ type: activeMode });
   const { data: itemsData, isLoading: isLoadingItems, isFetching: isFetchingItems } = useGetAllItemsQuery({ type: activeMode });
-  const { data: variantsData } = useGetAllItemVariantsQuery();
+  const {
+    data: itemVariantsData,
+    isLoading: isLoadingItemVariants,
+    isFetching: isFetchingItemVariants,
+    isError: itemVariantsError,
+    refetch: refetchItemVariants,
+  } = useGetItemMappedVariantsQuery(modalItem?.itemId ?? "", {
+    skip: !showItemModal || !modalItem?.itemId,
+    refetchOnMountOrArgChange: true,
+  });
   const { data: floorsData } = useGetAllFloorsQuery();
 
   const [createOrder] = useCreateOrderMutation();
@@ -462,10 +471,15 @@ const Orders: React.FC = () => {
       return undefined;
     };
 
-    const variants = Array.isArray(variantsData?.data) ? variantsData.data : [];
+    const variants = Array.isArray(itemVariantsData?.data) ? itemVariantsData.data : [];
     const options = variants.flatMap((variant: any) => {
+      const variantDetails = variant.Variant ?? variant;
       const name = normalizeSize(
-        variant.Variants ?? variant.variant_name ?? variant.name ?? variant.size ?? variant.Size,
+        variantDetails.Variants ??
+          variantDetails.variant_name ??
+          variantDetails.name ??
+          variantDetails.size ??
+          variantDetails.Size,
       );
       if (!name) return [];
       const idValue =
@@ -473,18 +487,39 @@ const Orders: React.FC = () => {
         variant.Item_Variants_id ??
         variant.Variants_id ??
         variant.variant_id ??
-        variant.id;
+        variant.id ??
+        variantDetails.item_Variants_id ??
+        variantDetails.id;
       const id = Number(idValue);
+      if (!Number.isSafeInteger(id) || id <= 0) return [];
       return [{
         name,
-        ...(Number.isInteger(id) && id > 0 ? { id } : {}),
+        id,
       }];
     });
 
     return ["S", "M", "L"].map((size) =>
       options.find((variant: { name: string }) => variant.name === size),
-    ).filter((variant): variant is { name: string; id?: number } => variant !== undefined);
-  }, [variantsData]);
+    ).filter((variant): variant is { name: string; id: number } => variant !== undefined);
+  }, [itemVariantsData]);
+
+  useEffect(() => {
+    if (!showItemModal || !modalItem?.itemId || isFetchingItemVariants) return;
+    if (itemVariantsError) {
+      showToast(t("Could not load item sizes."), "error");
+    } else if (itemVariantsData && sizeVariants.length === 0) {
+      showToast(t("No sizes available for this item."), "info");
+    }
+  }, [
+    showItemModal,
+    modalItem?.itemId,
+    isFetchingItemVariants,
+    itemVariantsError,
+    itemVariantsData,
+    sizeVariants,
+    showToast,
+    t,
+  ]);
 
   const searchQuery = new URLSearchParams(location.search).get("search")?.trim() ?? "";
   const normalizedSearchQuery = searchQuery.toLocaleLowerCase();
@@ -1474,6 +1509,9 @@ const Orders: React.FC = () => {
         open={showItemModal}
         item={modalItem}
         variants={sizeVariants}
+        variantsLoading={isLoadingItemVariants}
+        variantsError={itemVariantsError}
+        onRetryVariants={() => void refetchItemVariants()}
         onClose={() => setShowItemModal(false)}
         onSelect={(variant) => {
           setSelectedVariant(variant);
@@ -1487,6 +1525,7 @@ const Orders: React.FC = () => {
         selectedSize={selectedVariant.size}
         selectedVariantId={selectedVariant.variantId}
         tableId={currentOrder?.tableId || undefined}
+        onToast={showToast}
         onClose={() => setShowAddonModal(false)}
         onSave={handleAddonsSave}
       />
